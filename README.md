@@ -9,8 +9,8 @@ Eigenständige Web-App zur Audio-Konvertierung: Audiodateien werden **komplett l
 | Was | Wo |
 | --- | --- |
 | Web-App | <https://audio-konverter-1drbu2.freebuff.site> |
-| Chrome-Erweiterung herunterladen | [audio-konverter-chrome-1.0.0.zip](https://github.com/b3taisadonna/audio-konverter/releases/download/v1.0.0/audio-konverter-chrome-1.0.0.zip) |
-| Firefox-Addon herunterladen | [audio-konverter-firefox-1.0.0.zip](https://github.com/b3taisadonna/audio-konverter/releases/download/v1.0.0/audio-konverter-firefox-1.0.0.zip) |
+| Chrome-Erweiterung herunterladen | [audio-konverter-chrome-1.1.0.zip](https://github.com/b3taisadonna/audio-konverter/releases/download/v1.1.0/audio-konverter-chrome-1.1.0.zip) |
+| Firefox-Addon herunterladen | [audio-konverter-firefox-1.1.0.zip](https://github.com/b3taisadonna/audio-konverter/releases/download/v1.1.0/audio-konverter-firefox-1.1.0.zip) |
 | Alle Releases | <https://github.com/b3taisadonna/audio-konverter/releases> |
 | Preview-Umgebung | <https://audio-konverter-1drbu2-preview.freebuff.site> |
 
@@ -22,8 +22,9 @@ Die ZIP-Dateien hängen als Assets an den GitHub-Releases und enthalten jeweils 
 - **Stapelverarbeitung**: beliebig viele Dateien in einer Warteschlange, Fortschritt pro Datei
 - **ID3-Tags** werden aus der Quelldatei gelesen und in die MP3-Ausgabe geschrieben (Titel, Künstler, Album, Jahr, Genre)
 - **Playlist**: fertige Ergebnisse direkt anhören, Titelsprung vor/zurück, automatische Wiedergabe des nächsten Titels, Reihenfolge ändern, Einträge entfernen, Export als M3U
+- **Link-Import**: einzelne Audiodatei-Links (MP3, WAV, M4A, FLAC, OGG …) oder Playlist-Dateien (M3U/M3U8 mit direkten Links, PLS) einfügen – die Titel landen direkt in der Warteschlange, Titel und Künstler aus der Playlist werden übernommen
 - **Worker-basiert**: Dekodierung und Kodierung laufen in einem Web Worker, die Oberfläche bleibt bedienbar; schlägt der Worker fehl, übernimmt ein Hauptthread-Fallback
-- **100 % lokal**: Dateien verlassen das Gerät nicht, die App stellt keine Netzwerkanfragen
+- **Lokal**: Konvertierung und Kodierung laufen komplett im Browser, ohne Server und ohne Upload; eine Netzwerkanfrage gibt es nur, wenn du selbst einen Link importierst
 
 ## Installation der Erweiterungen
 
@@ -58,9 +59,12 @@ Ein Klick auf das Toolbar-Icon öffnet die App in einem Tab; ist sie bereits off
 ## Nutzung
 
 1. Dateien in die Dropzone ziehen oder über „Dateien auswählen“ hinzufügen
-2. Zielformat (MP3/WAV) und bei MP3 die Bitrate wählen
-3. **Konvertieren** – der Fortschritt erscheint pro Zeile
-4. Ergebnis über den Download-Button der Zeile speichern, über den Player anhören oder mit **M3U** die ganze Warteschlange als Playlist exportieren
+2. Alternativ unter **Links importieren** einen oder mehrere Links einfügen (ein Link pro Zeile, `Strg`/`Cmd`+`Enter` startet den Import)
+3. Zielformat (MP3/WAV) und bei MP3 die Bitrate wählen
+4. **Konvertieren** – der Fortschritt erscheint pro Zeile
+5. Ergebnis über den Download-Button der Zeile speichern, über den Player anhören oder mit **M3U** die ganze Warteschlange als Playlist exportieren
+
+**Links importieren:** Ein Link muss direkt auf eine Audiodatei zeigen (z. B. `https://…/titel.mp3`) oder auf eine Playlist-Datei mit direkten Audiolinks (M3U, M3U8, PLS). Aus `#EXTINF`-Zeilen übernommene Angaben landen als Titel und Künstler in der Warteschlange und in den ID3-Tags der Ausgabe. Der fremde Server muss das Laden aus dem Browser erlauben (CORS) – bei den meisten Hostern und Archive-Seiten klappt das, bei manchen Webspace-Anbietern nicht; dann nennt die App den Grund, und die Datei lässt sich einfach hierher ziehen. Spotify-, YouTube-, Apple-Music-, Deezer-, Tidal-, Amazon-Music- und Bandcamp-Links enthalten keine Audiodatei: ohne Server kann der Browser daraus keinen Ton laden, deshalb lehnt die App sie mit einer klaren Meldung ab. HLS-Streams (`.m3u8` mit Segmenten) werden ebenfalls nicht unterstützt.
 
 **Unterstützte Eingaben:** MP3 und WAV werden im Worker selbst geparst (inklusive ID3v2 und 8/16/24/32-Bit-PCM). Alle anderen Container (M4A/AAC, FLAC, OGG/Opus …) dekodiert der Browser über `decodeAudioData`; ob ein Format geht, entscheidet also der jeweilige Browser.
 
@@ -73,6 +77,7 @@ Ein Klick auf das Toolbar-Icon öffnet die App in einem Tab; ist sie bereits off
 ├── index.html               UI-Grundgerüst
 ├── src/
 │   ├── main.ts              Oberfläche, Warteschlange, Playlist, Download/M3U
+│   ├── links.ts             Link-Import: M3U/PLS-Parser, Download mit Fortschritt
 │   ├── style.css            Gestaltung (dunkles Theme, Player-Leiste)
 │   ├── audio.ts             Fallback-Dekodierung über decodeAudioData
 │   ├── pcm.ts               Streaming-Encoder für MP3 (lamejs) und WAV
@@ -126,21 +131,21 @@ Erweiterungspakete neu bauen (der Release-Workflow macht das bei jedem Tag autom
 
 ```bash
 mkdir -p release
-cd extension/chrome && zip -qr -X ../../release/audio-konverter-chrome-1.0.0.zip .
-cd ../firefox && zip -qr -X ../../release/audio-konverter-firefox-1.0.0.zip .
+cd extension/chrome && zip -qr -X ../../release/audio-konverter-chrome-1.1.0.zip .
+cd ../firefox && zip -qr -X ../../release/audio-konverter-firefox-1.1.0.zip .
 ```
 
 Die Icons unter `extension/*/icons/` sind Build-Artefakte: `npm run icons` erzeugt sie reproduzierbar aus `tools/make-icons.mjs`, deshalb liegen sie nicht im Repository. `release/` bleibt ebenfalls lokal (gitignored).
 
-Beide Manifeste enthalten `"version": "1.0.0"`; bei einem neuen Release dort (und in `package.json`) hochzählen, committen und den Tag pushen.
+Beide Manifeste enthalten `"version": "1.1.0"`; bei einem neuen Release dort (und in `package.json`) hochzählen, committen und den Tag pushen.
 
 ## Release veröffentlichen
 
 `.github/workflows/release.yml` baut bei einem Tag-Push `v*` die App, erzeugt beide ZIPs und hängt sie als Release-Assets an – die Download-Links aus der Tabelle oben zeigen auf genau diese Assets:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 Der Job prüft zuerst, ob Tag, `package.json` und beide Manifeste dieselbe Version tragen, und bricht sonst mit einer klaren Fehlermeldung ab. Danach laufen `npm install`, `npm run build:ext` (Icons + Build + Kopie der App in beide Erweiterungsordner) und das Packen der ZIPs; `softprops/action-gh-release` legt das Release an und lädt `audio-konverter-chrome-<version>.zip` sowie `audio-konverter-firefox-<version>.zip` hoch.
@@ -172,19 +177,24 @@ Der Asset-Worker in `deploy/worker.js` reicht jede Anfrage an `env.ASSETS` weite
 | Chrome-Erweiterung in Chromium 159 | Erweiterung lädt, App-Seite im Extension-Kontext rendert, Modul-Worker aktiv, Konvertierung 73.516 B/ID3/3,1 s, keine Konsolenfehler |
 | Hintergrund-Skript | erster Aufruf öffnet genau einen Tab, zweiter Aufruf fokussiert ihn statt eines zweiten |
 | Firefox-Paket | `web-ext lint`: 0 Fehler (2 Warnungen: Android-Versionierung, `innerHTML`-Hinweis im gebündelten App-Code) |
+| Link-Import im Browser (Chromium) | echte MP3-URL (1,7 MB) importiert: Dateiname, Dauer 1:37 und ID3-Tags korrekt; M3U mit absoluten und relativen Links ergibt 3 Titel inkl. `#EXTINF`-Angaben; ein 404-Eintrag erscheint als Teilfehler, die übrigen Titel werden trotzdem geladen; Playlist ohne `.m3u`-Endung wird am Inhalt erkannt; alle importierten Titel konvertieren und spielen ab |
+| Link-Import (Node, gestubbtes `fetch`) | M3U/PLS-Parser, Dateibenennung und Fehlerfälle (Spotify-Link, CORS-Fehler, HTML-Seite, 404 im Playlist-Eintrag) |
 | Website | `index.html`, CSS, App- und Worker-Bundle je HTTP 200 mit korrektem Content-Type, Testkonvertierung auf der Live-Adresse erfolgreich |
 
 **Nicht geprüft:** Safari/WebKit (im Testcontainer nicht lauffähig – der Web-Prozess startet dort nicht) und das Firefox-Addon in einem echten Firefox (automatisiert nicht ladbar; validiert über den offiziellen Mozilla-Linter).
 
 ## Datenschutz
 
-Die App verarbeitet Dateien ausschließlich im Browser. Es gibt keine Netzwerkanfragen der App, keine Analyse, keine Konten und keine Speicherung auf einem Server. Die Erweiterungen fordern nur die Berechtigung `storage` an (Tab-ID für „Tab bereits offen“), keine Host- oder Verlaufsrechte. Beim Abruf der gehosteten Website fallen technisch übliche Zugriffsdaten beim Hosting an.
+Die App verarbeitet Dateien ausschließlich im Browser. Es gibt keine Analyse, keine Konten und keine Speicherung auf einem Server; ohne Link-Import stellt die App auch keine Netzwerkanfragen. Importierst du einen Link, lädt der Browser die Datei direkt vom angegebenen Server – ohne Umweg über uns; dort gelten die Bedingungen des jeweiligen Servers. Die Erweiterungen fordern nur die Berechtigung `storage` an (Tab-ID für „Tab bereits offen“), keine Host- oder Verlaufsrechte. Beim Abruf der gehosteten Website fallen technisch übliche Zugriffsdaten beim Hosting an.
 
 ## Bekannte Grenzen
 
 - **Mehr als zwei Kanäle:** Es werden nur die ersten beiden Kanäle verwendet (kein Downmix).
 - **MP3-Gapless:** Encoder-Padding wird nicht entfernt, MP3-Ausgaben sind minimal länger als das Original.
 - **Hauptthread-Fallback** ist deutlich langsamer als der Worker und kann bei sehr langen Dateien ruckeln.
+- **Link-Import und CORS:** Fremde Server müssen das Laden aus dem Browser erlauben. Fehlt der passende `Access-Control-Allow-Origin`-Header, meldet die App das – dann bleibt nur der Download und das Ziehen der Datei.
+- **Streaming-Dienste:** Spotify, YouTube, Apple Music & Co. liefern Webseiten, keine Audiodateien. Ohne eigenen Server ist ein solcher Import nicht möglich; die App umgeht das bewusst nicht.
+- **HLS-Streams** (`.m3u8` mit Segmenten statt Dateilinks) werden nicht importiert.
 - **Safari** ist ungetestet; WebCodecs fehlt dort, es greift der Fallback-Pfad.
 - **Firefox-Addon** verlangt Firefox 140 oder neuer.
 
