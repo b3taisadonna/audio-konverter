@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Audio-Konverter – MP3 & WAV",
   "short_name": "Audio-Konverter",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Audiodateien lokal im Browser in MP3 oder WAV umwandeln – ohne Upload, ohne Konto.",
   "minimum_chrome_version": "102",
   "icons": {
@@ -23,5 +23,6 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["storage"]
+  "permissions": ["storage"],
+  "host_permissions": ["http://*/*", "https://*/*"]
 }
