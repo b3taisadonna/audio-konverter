@@ -1,0 +1,78 @@
+name: Release
+
+# Bei einem Tag wie v1.0.0 bauen und die ZIPs als Release-Assets anhängen
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Abhängigkeiten installieren
+        run: npm install --no-audit --no-fund
+
+      - name: Version gegen Tag prüfen
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for file in package.json extension/chrome/manifest.json extension/firefox/manifest.json; do
+            found=$(node -p "require('./$file').version")
+            if [ "$found" != "$version" ]; then
+              echo "::error::$file enthält Version $found, der Tag ist $version"
+              exit 1
+            fi
+          done
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Tag $GITHUB_REF_NAME passt zu allen Versionen: $version"
+
+      - name: Icons und App bauen
+        run: npm run build:ext
+
+      - name: ZIP-Pakete erzeugen
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          (cd extension/chrome && zip -qr -X "$GITHUB_WORKSPACE/release/audio-konverter-chrome-$VERSION.zip" .)
+          (cd extension/firefox && zip -qr -X "$GITHUB_WORKSPACE/release/audio-konverter-firefox-$VERSION.zip" .)
+          unzip -l "release/audio-konverter-chrome-$VERSION.zip" | head -5
+          ls -l release
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Audio-Konverter ${{ env.VERSION }}
+          files: release/*.zip
+          fail_on_unmatched_files: true
+          body: |
+            Web-App, Chrome-Erweiterung und Firefox-Addon des Audio-Konverters – gebaut aus dem Tag `${{ github.ref_name }}`.
+
+            ## Downloads
+
+            | Paket | Datei |
+            | --- | --- |
+            | Chrome / Edge / Brave | `audio-konverter-chrome-${{ env.VERSION }}.zip` |
+            | Firefox (ab 140) | `audio-konverter-firefox-${{ env.VERSION }}.zip` |
+
+            Beide Pakete enthalten die komplette, offline lauffähige App samt Icons.
+
+            ## Installation
+
+            - **Chrome/Edge/Brave:** ZIP entpacken, `chrome://extensions` öffnen, Entwicklermodus aktivieren, „Entpackte Erweiterung laden“ und den entpackten Ordner wählen.
+            - **Firefox (temporär):** ZIP entpacken, `about:debugging#/runtime/this-firefox` öffnen, „Temporäre Erweiterung laden“ und `manifest.json` wählen.
+
+            Die Web-App läuft ohne Installation unter https://audio-konverter-1drbu2.freebuff.site
+
+            Alle Angaben zu Funktionen, Architektur und Tests stehen im [README](https://github.com/${{ github.repository }}#readme).

@@ -8,8 +8,8 @@ extension/chrome/icons/
 extension/firefox/app/
 extension/firefox/icons/
 
-# Erweiterungspakete – werden als GitHub-Release hochgeladen
-release/*.zip
+# Lokale Pakete und Screenshots – die ZIPs baut der Release-Workflow
+release/
 
 # System
 .DS_Store
