@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Audio-Konverter – MP3 & WAV",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Audiodateien lokal im Browser in MP3 oder WAV umwandeln – ohne Upload, ohne Konto.",
   "browser_specific_settings": {
     "gecko": {
@@ -30,5 +30,6 @@
   "background": {
     "scripts": ["background.js"]
   },
-  "permissions": ["storage"]
+  "permissions": ["storage"],
+  "host_permissions": ["http://*/*", "https://*/*"]
 }
