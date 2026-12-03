@@ -2,9 +2,11 @@
 node_modules/
 dist/
 
-# Gebaute App-Kopien in den Erweiterungen (npm run build:ext)
+# Gebaute App-Kopien und Icons in den Erweiterungen (npm run build:ext)
 extension/chrome/app/
+extension/chrome/icons/
 extension/firefox/app/
+extension/firefox/icons/
 
 # Erweiterungspakete – werden als GitHub-Release hochgeladen
 release/*.zip
