@@ -22,7 +22,7 @@
           </span>
           <div class="brand-text">
             <h1>Audio-Konverter</h1>
-            <p>MP3 &amp; WAV direkt im Browser – Dateien verlassen dein Gerät nicht</p>
+            <p>MP3 &amp; WAV direkt im Browser – Dateien oder Links, ohne Upload</p>
           </div>
         </div>
         <span class="badge">100 % lokal</span>
@@ -40,6 +40,31 @@
           </div>
           <p class="dz-title">Audiodateien hierher ziehen</p>
           <p class="dz-hint">oder <span class="dz-link">Dateien auswählen</span> – MP3, WAV, M4A, AAC, FLAC, OGG, Opus</p>
+        </section>
+
+        <section class="panel links" aria-labelledby="links-title">
+          <div class="links-head">
+            <h2 id="links-title">Links importieren</h2>
+            <span class="links-hint">Einzeltitel oder Playlist-Datei (M3U, M3U8, PLS) – ein Link pro Zeile</span>
+          </div>
+          <div class="links-body">
+            <textarea
+              id="link-input"
+              rows="2"
+              spellcheck="false"
+              autocomplete="off"
+              aria-label="Link zu einem Titel oder einer Playlist"
+              placeholder="https://beispiel.de/titel.mp3&#10;https://beispiel.de/playlist.m3u"
+            ></textarea>
+            <button class="btn primary" id="link-add" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
+                <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+              </svg>
+              Importieren
+            </button>
+          </div>
+          <p class="links-status" id="link-status" role="status" aria-live="polite" hidden></p>
         </section>
 
         <section class="panel controls">
