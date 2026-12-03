@@ -1,0 +1,15 @@
+# Abhängigkeiten und Build-Artefakte
+node_modules/
+dist/
+
+# Gebaute App-Kopien in den Erweiterungen (npm run build:ext)
+extension/chrome/app/
+extension/firefox/app/
+
+# Erweiterungspakete – werden als GitHub-Release hochgeladen
+release/*.zip
+
+# System
+.DS_Store
+Thumbs.db
+*.log

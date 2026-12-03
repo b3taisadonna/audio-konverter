@@ -1,0 +1,19 @@
+{
+  "name": "audio-konverter",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:ext": "npm run build && rm -rf extension/chrome/app extension/firefox/app && cp -r dist extension/chrome/app && cp -r dist extension/firefox/app",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^6.0.11"
+  }
+}

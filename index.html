@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio-Konverter – MP3 &amp; WAV im Browser</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M13 22V11l8-2v11' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='22' r='2.6' fill='white'/%3E%3Ccircle cx='19' cy='20' r='2.6' fill='white'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l10-2v12" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="16" cy="15" r="3" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1>Audio-Konverter</h1>
+            <p>MP3 &amp; WAV direkt im Browser – Dateien verlassen dein Gerät nicht</p>
+          </div>
+        </div>
+        <span class="badge">100 % lokal</span>
+      </header>
+
+      <main>
+        <section class="panel dropzone" id="drop" role="button" tabindex="0" aria-label="Audiodateien auswählen oder hierher ziehen">
+          <input type="file" id="picker" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus" multiple hidden />
+          <div class="dz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4" />
+              <path d="m7 9 5-5 5 5" />
+              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+            </svg>
+          </div>
+          <p class="dz-title">Audiodateien hierher ziehen</p>
+          <p class="dz-hint">oder <span class="dz-link">Dateien auswählen</span> – MP3, WAV, M4A, AAC, FLAC, OGG, Opus</p>
+        </section>
+
+        <section class="panel controls">
+          <label class="field">
+            <span>Zielformat</span>
+            <select id="format">
+              <option value="mp3">MP3 (verlustbehaftet)</option>
+              <option value="wav">WAV (16-Bit PCM)</option>
+            </select>
+          </label>
+
+          <label class="field" id="bitrate-field">
+            <span>Bitrate</span>
+            <select id="bitrate">
+              <option value="128">128 kbps</option>
+              <option value="192" selected>192 kbps</option>
+              <option value="256">256 kbps</option>
+              <option value="320">320 kbps</option>
+            </select>
+          </label>
+
+          <div class="spacer"></div>
+
+          <button class="btn ghost" id="export" type="button" disabled title="Warteschlange als M3U-Playlist speichern">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h11" />
+              <path d="M4 12h11" />
+              <path d="M4 18h7" />
+              <path d="M19 11v8" />
+              <path d="m16 16 3 3 3-3" />
+            </svg>
+            M3U
+          </button>
+          <button class="btn ghost" id="clear" type="button" disabled>Liste leeren</button>
+          <button class="btn primary" id="convert" type="button" disabled>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8" />
+              <path d="M20 4v4h-4" />
+              <path d="M20 12a8 8 0 0 1-13.7 5.6L4 16" />
+              <path d="M4 20v-4h4" />
+            </svg>
+            Konvertieren
+          </button>
+        </section>
+
+        <section class="panel list">
+          <div class="list-head">
+            <h2>Warteschlange</h2>
+            <span id="summary">Keine Dateien</span>
+          </div>
+          <ul id="items" class="items"></ul>
+          <p class="empty" id="empty">Noch keine Dateien ausgewählt.</p>
+        </section>
+      </main>
+
+      <div class="playlist-bar" id="player-bar" hidden>
+        <div class="pb-info">
+          <span class="pb-label" id="pb-position">Playlist</span>
+          <span class="pb-title" id="pb-title">Kein Titel geladen</span>
+        </div>
+        <div class="pb-controls">
+          <button class="icon-btn" id="prev" type="button" title="Vorheriger Titel" aria-label="Vorheriger Titel">⏮</button>
+          <audio id="player" controls preload="metadata"></audio>
+          <button class="icon-btn" id="next" type="button" title="Nächster Titel" aria-label="Nächster Titel">⏭</button>
+        </div>
+      </div>
+
+      <footer>
+        Eigenständige Web-Umsetzung der im Repository beschriebenen Kernfunktionen (Audio-Konvertierung,
+        Stapelverarbeitung, Erhalt von ID3-Tags). Konvertierung und Kodierung laufen ausschließlich lokal im Browser.
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
