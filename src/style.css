@@ -162,6 +162,90 @@ main {
   text-underline-offset: 3px;
 }
 
+/* ---------- link import ---------- */
+
+.links {
+  padding: 16px 18px 14px;
+}
+
+.links-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.links-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.links-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.links-body {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.links-body textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 62px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.links-body textarea::placeholder {
+  color: #6f778d;
+}
+
+.links-body textarea:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.6);
+  outline-offset: 1px;
+}
+
+.links-body .btn {
+  flex: none;
+  align-self: flex-start;
+}
+
+.links-status {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.links-status.busy {
+  color: #cbb9ff;
+}
+
+.links-status.ok {
+  color: #a7f3d0;
+}
+
+.links-status.error {
+  color: #fecdd3;
+}
+
+.links-status[hidden] {
+  display: none;
+}
+
 /* ---------- controls ---------- */
 
 .controls {
@@ -565,6 +649,15 @@ footer {
 
   .controls {
     gap: 10px;
+  }
+
+  .links-body {
+    flex-direction: column;
+  }
+
+  .links-body .btn {
+    align-self: stretch;
+    justify-content: center;
   }
 
   .spacer {
