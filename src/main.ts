@@ -1,0 +1,606 @@
+import './style.css';
+import { convertFile } from './worker/client';
+import { emptyTags, hasTags, readId3, type Tags } from './tags';
+
+type State = 'ready' | 'working' | 'done' | 'error';
+type Format = 'mp3' | 'wav';
+
+interface Item {
+  id: number;
+  file: File;
+  tags: Tags;
+  duration: number;
+  state: State;
+  progress: number;
+  note: string;
+  outUrl?: string;
+  outName?: string;
+  outSize?: number;
+  outFormat?: Format;
+}
+
+const items: Item[] = [];
+const rows = new Map<number, HTMLLIElement>();
+let nextId = 1;
+let busy = false;
+let dragDepth = 0;
+
+let currentId: number | null = null;
+let playUrl: string | null = null;
+
+function byId<T extends HTMLElement>(id: string): T {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Element #${id} fehlt`);
+  return node as T;
+}
+
+const el = {
+  drop: byId<HTMLDivElement>('drop'),
+  picker: byId<HTMLInputElement>('picker'),
+  list: byId<HTMLUListElement>('items'),
+  empty: byId<HTMLParagraphElement>('empty'),
+  format: byId<HTMLSelectElement>('format'),
+  bitrateField: byId<HTMLLabelElement>('bitrate-field'),
+  bitrate: byId<HTMLSelectElement>('bitrate'),
+  convert: byId<HTMLButtonElement>('convert'),
+  clear: byId<HTMLButtonElement>('clear'),
+  exportBtn: byId<HTMLButtonElement>('export'),
+  summary: byId<HTMLSpanElement>('summary'),
+  playerBar: byId<HTMLDivElement>('player-bar'),
+  player: byId<HTMLAudioElement>('player'),
+  pbPosition: byId<HTMLSpanElement>('pb-position'),
+  pbTitle: byId<HTMLSpanElement>('pb-title'),
+  prev: byId<HTMLButtonElement>('prev'),
+  next: byId<HTMLButtonElement>('next'),
+};
+
+// ---------- formatting helpers ----------
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / 1024 ** exponent;
+  return `${value >= 10 || exponent === 0 ? Math.round(value) : value.toFixed(1)} ${units[exponent]}`;
+}
+
+function formatTime(seconds: number): string {
+  if (!seconds || !Number.isFinite(seconds)) return '–:––';
+  const total = Math.round(seconds);
+  const minutes = Math.floor(total / 60);
+  return `${minutes}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function baseName(file: File): string {
+  return file.name.replace(/\.[^.]+$/, '') || 'audio';
+}
+
+function displayTitle(item: Item): string {
+  return item.tags.title || baseName(item.file);
+}
+
+function audioLike(file: File): boolean {
+  return (
+    file.type.startsWith('audio/') ||
+    /\.(mp3|wav|m4a|aac|flac|ogg|oga|opus|webm|aiff?|wma)$/i.test(file.name)
+  );
+}
+
+// ---------- probing ----------
+
+function readDuration(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = new Audio();
+    let settled = false;
+
+    const finish = (value: number) => {
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(url);
+      audio.removeAttribute('src');
+      resolve(value);
+    };
+
+    audio.preload = 'metadata';
+    audio.addEventListener('loadedmetadata', () => {
+      finish(Number.isFinite(audio.duration) ? audio.duration : 0);
+    });
+    audio.addEventListener('error', () => finish(0));
+    window.setTimeout(() => finish(Number.isFinite(audio.duration) ? audio.duration : 0), 4000);
+    audio.src = url;
+  });
+}
+
+async function readTags(file: File): Promise<Tags> {
+  try {
+    const head = await file.slice(0, Math.min(file.size, 512 * 1024)).arrayBuffer();
+    return readId3(head);
+  } catch {
+    return emptyTags();
+  }
+}
+
+// ---------- rendering ----------
+
+function buildRow(item: Item): HTMLLIElement {
+  const row = document.createElement('li');
+  row.className = 'row';
+  row.dataset.id = String(item.id);
+  row.innerHTML = `
+    <button class="icon-btn play-btn" type="button" title="Abspielen" aria-label="Abspielen">▶</button>
+    <div class="row-main">
+      <div class="row-title">
+        <span class="row-index"></span>
+        <span class="row-name"></span>
+      </div>
+      <div class="row-meta"></div>
+      <div class="row-tags"></div>
+    </div>
+    <div class="row-side">
+      <span class="chip"></span>
+      <a class="dl" hidden>Download</a>
+      <button class="icon-btn act up" type="button" title="Nach oben" aria-label="Nach oben">↑</button>
+      <button class="icon-btn act down" type="button" title="Nach unten" aria-label="Nach unten">↓</button>
+      <button class="icon-btn act remove" type="button" title="Entfernen" aria-label="Entfernen">✕</button>
+    </div>
+    <div class="bar" hidden><span></span></div>
+  `;
+  return row;
+}
+
+function updateMeta(item: Item): void {
+  const row = rows.get(item.id);
+  if (!row) return;
+
+  const name = row.querySelector('.row-name');
+  const meta = row.querySelector('.row-meta');
+  const tags = row.querySelector('.row-tags');
+  if (name) name.textContent = item.file.name;
+
+  if (meta) {
+    const parts = [formatBytes(item.file.size)];
+    if (item.duration) parts.push(formatTime(item.duration));
+    parts.push(item.file.type ? item.file.type.replace('audio/', '').toUpperCase() : 'Audio');
+    meta.textContent = parts.join(' · ');
+  }
+
+  if (tags) {
+    if (hasTags(item.tags)) {
+      const bits: string[] = [];
+      if (item.tags.artist) bits.push(item.tags.artist);
+      if (item.tags.album) bits.push(item.tags.album);
+      if (item.tags.year) bits.push(item.tags.year);
+      const suffix = bits.map((value) => value.replace(/[<>&]/g, '')).join(' · ');
+      tags.innerHTML = `<b></b>${suffix ? ` — ${suffix}` : ''}`;
+      const strong = tags.querySelector('b');
+      if (strong) strong.textContent = displayTitle(item);
+    } else {
+      tags.textContent = 'Keine ID3-Tags gefunden – Dateiname wird als Titel verwendet';
+    }
+  }
+}
+
+function updateStatus(item: Item): void {
+  const row = rows.get(item.id);
+  if (!row) return;
+
+  const chip = row.querySelector<HTMLSpanElement>('.chip');
+  const link = row.querySelector<HTMLAnchorElement>('.dl');
+  const bar = row.querySelector<HTMLDivElement>('.bar');
+  const fill = bar?.querySelector<HTMLSpanElement>('span');
+
+  if (chip) {
+    chip.className = `chip ${item.state === 'ready' ? '' : item.state}`.trim();
+    chip.textContent =
+      item.state === 'ready'
+        ? 'Bereit'
+        : item.state === 'working'
+          ? `Konvertiere ${Math.round(item.progress * 100)} %`
+          : item.state === 'done'
+            ? `${(item.outFormat ?? 'mp3').toUpperCase()} · ${formatBytes(item.outSize ?? 0)}`
+            : 'Fehler';
+    if (item.state === 'error' && item.note) chip.title = item.note;
+    else chip.removeAttribute('title');
+  }
+
+  if (link) {
+    if (item.state === 'done' && item.outUrl) {
+      link.hidden = false;
+      link.href = item.outUrl;
+      link.download = item.outName ?? 'audio';
+    } else {
+      link.hidden = true;
+      link.removeAttribute('href');
+    }
+  }
+
+  if (bar && fill) {
+    bar.hidden = item.state !== 'working' && item.state !== 'done';
+    fill.style.width = `${Math.round((item.state === 'done' ? 1 : item.progress) * 100)}%`;
+  }
+
+  if (item.state === 'error' && item.note) {
+    const meta = row.querySelector('.row-meta');
+    if (meta) meta.textContent = item.note;
+  }
+}
+
+function renumber(): void {
+  items.forEach((item, index) => {
+    const target = rows.get(item.id)?.querySelector('.row-index');
+    if (target) target.textContent = `${index + 1}.`;
+  });
+}
+
+function updatePlayerInfo(): void {
+  const item = currentId === null ? undefined : items.find((entry) => entry.id === currentId);
+  el.playerBar.hidden = currentId === null;
+
+  if (!item) {
+    el.pbPosition.textContent = 'Playlist';
+    el.pbTitle.textContent = 'Kein Titel geladen';
+    return;
+  }
+
+  const position = items.indexOf(item) + 1;
+  el.pbPosition.textContent = `Playlist · ${position} / ${items.length}`;
+  el.pbTitle.textContent = item.tags.artist
+    ? `${displayTitle(item)} — ${item.tags.artist}`
+    : displayTitle(item);
+}
+
+function renderPlayState(): void {
+  const playing = !el.player.paused && currentId !== null;
+
+  for (const [id, row] of rows) {
+    const button = row.querySelector<HTMLButtonElement>('.play-btn');
+    if (!button) continue;
+    const isActive = playing && id === currentId;
+    button.textContent = isActive ? '⏸' : '▶';
+    button.classList.toggle('active', isActive);
+    button.title = isActive ? 'Pause' : 'Abspielen';
+  }
+
+  updatePlayerInfo();
+}
+
+function syncAll(): void {
+  const finished = items.filter((item) => item.state === 'done').length;
+  const totalBytes = items.reduce((sum, item) => sum + item.file.size, 0);
+
+  el.empty.hidden = items.length > 0;
+  el.clear.disabled = busy || items.length === 0;
+  el.convert.disabled = busy || items.length === 0;
+  el.exportBtn.disabled = items.length === 0;
+  el.format.disabled = busy;
+  el.bitrate.disabled = busy;
+  el.bitrateField.hidden = el.format.value !== 'mp3';
+
+  for (const row of rows.values()) {
+    const up = row.querySelector<HTMLButtonElement>('.up');
+    const down = row.querySelector<HTMLButtonElement>('.down');
+    const remove = row.querySelector<HTMLButtonElement>('.remove');
+    if (up) up.disabled = busy;
+    if (down) down.disabled = busy;
+    if (remove) remove.disabled = busy;
+  }
+
+  if (items.length === 0) {
+    el.summary.textContent = 'Keine Dateien';
+    return;
+  }
+
+  const parts = [`${items.length} ${items.length === 1 ? 'Datei' : 'Dateien'}`, formatBytes(totalBytes)];
+  if (finished) parts.push(`${finished} fertig`);
+  if (busy) parts.push('arbeitet …');
+  el.summary.textContent = parts.join(' · ');
+}
+
+// ---------- playlist ----------
+
+function stopPlayback(): void {
+  el.player.pause();
+  el.player.removeAttribute('src');
+  el.player.load();
+  if (playUrl) {
+    URL.revokeObjectURL(playUrl);
+    playUrl = null;
+  }
+  currentId = null;
+  renderPlayState();
+}
+
+async function playItem(item: Item): Promise<void> {
+  if (playUrl) URL.revokeObjectURL(playUrl);
+  currentId = item.id;
+  playUrl = URL.createObjectURL(item.file);
+  el.player.src = playUrl;
+  el.playerBar.hidden = false;
+  renderPlayState();
+
+  try {
+    await el.player.play();
+  } catch {
+    // Autoplay kann blockiert werden – der Nutzer hat dann selbst auf Play gedrückt.
+  }
+  renderPlayState();
+}
+
+function toggleItem(item: Item): void {
+  if (currentId === item.id && el.player.currentSrc) {
+    if (el.player.paused) void el.player.play();
+    else el.player.pause();
+    renderPlayState();
+    return;
+  }
+  void playItem(item);
+}
+
+function stepPlaylist(delta: number): void {
+  if (items.length === 0) return;
+  const index = items.findIndex((item) => item.id === currentId);
+
+  if (index < 0) {
+    void playItem(delta > 0 ? items[0] : items[items.length - 1]);
+    return;
+  }
+
+  const nextIndex = (index + delta + items.length) % items.length;
+  void playItem(items[nextIndex]);
+}
+
+function moveItem(id: number, delta: number): void {
+  if (busy) return;
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return;
+  const target = index + delta;
+  if (target < 0 || target >= items.length) return;
+
+  const [item] = items.splice(index, 1);
+  items.splice(target, 0, item);
+
+  for (const entry of items) {
+    const row = rows.get(entry.id);
+    if (row) el.list.append(row);
+  }
+
+  renumber();
+  updatePlayerInfo();
+  syncAll();
+}
+
+function removeItem(id: number): void {
+  if (busy) return;
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return;
+
+  const [item] = items.splice(index, 1);
+  releaseOutput(item);
+  rows.get(id)?.remove();
+  rows.delete(id);
+
+  if (currentId === id) stopPlayback();
+
+  renumber();
+  renderPlayState();
+  syncAll();
+}
+
+function exportPlaylist(): void {
+  if (items.length === 0) return;
+
+  const lines = ['#EXTM3U'];
+  for (const item of items) {
+    const title = displayTitle(item);
+    const artist = item.tags.artist ? `${item.tags.artist} - ` : '';
+    lines.push(`#EXTINF:${Math.round(item.duration)},${artist}${title}`);
+    lines.push(item.outName ?? item.file.name);
+  }
+
+  const blob = new Blob([`${lines.join('\n')}\n`], { type: 'audio/x-mpegurl' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'playlist.m3u';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// ---------- intake ----------
+
+async function addFiles(files: FileList | File[]): Promise<void> {
+  const incoming = Array.from(files).filter(audioLike);
+  if (incoming.length === 0) return;
+
+  for (const file of incoming) {
+    const item: Item = {
+      id: nextId++,
+      file,
+      tags: emptyTags(),
+      duration: 0,
+      state: 'ready',
+      progress: 0,
+      note: '',
+    };
+    items.push(item);
+
+    const row = buildRow(item);
+    rows.set(item.id, row);
+    el.list.append(row);
+
+    updateMeta(item);
+    updateStatus(item);
+
+    void Promise.all([readDuration(file), readTags(file)]).then(([duration, tags]) => {
+      item.duration = duration;
+      item.tags = tags;
+      updateMeta(item);
+      updatePlayerInfo();
+    });
+  }
+
+  renumber();
+  syncAll();
+}
+
+// ---------- conversion ----------
+
+function releaseOutput(item: Item): void {
+  if (item.outUrl) URL.revokeObjectURL(item.outUrl);
+  item.outUrl = undefined;
+  item.outName = undefined;
+  item.outSize = undefined;
+  item.outFormat = undefined;
+}
+
+function finish(item: Item, blob: Blob, name: string, format: Format): void {
+  releaseOutput(item);
+  item.outUrl = URL.createObjectURL(blob);
+  item.outName = name;
+  item.outSize = blob.size;
+  item.outFormat = format;
+  item.state = 'done';
+  item.progress = 1;
+}
+
+async function convertAll(): Promise<void> {
+  if (busy) return;
+
+  const format = el.format.value as Format;
+  const kbps = Number(el.bitrate.value);
+  const pending = items.filter((item) => item.state !== 'done' || item.outFormat !== format);
+  if (pending.length === 0) return;
+
+  busy = true;
+  syncAll();
+
+  for (const item of pending) {
+    item.state = 'working';
+    item.progress = 0;
+    item.note = '';
+    // Zeilen-Info wiederherstellen, falls zuvor ein Fehlertext dort stand.
+    updateMeta(item);
+    updateStatus(item);
+    syncAll();
+
+    try {
+      const result = await convertFile(
+        { file: item.file, format, kbps, tags: item.tags },
+        (progress) => {
+          item.progress = progress;
+          updateStatus(item);
+        },
+      );
+      finish(item, result.blob, `${baseName(item.file)}.${format}`, format);
+    } catch (error) {
+      releaseOutput(item);
+      item.state = 'error';
+      item.note =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Datei konnte nicht dekodiert werden';
+    }
+
+    updateStatus(item);
+    syncAll();
+  }
+
+  busy = false;
+  syncAll();
+}
+
+function clearAll(): void {
+  if (busy) return;
+  stopPlayback();
+  for (const item of items) releaseOutput(item);
+  items.length = 0;
+  rows.clear();
+  el.list.replaceChildren();
+  syncAll();
+}
+
+// ---------- events ----------
+
+el.drop.addEventListener('click', () => el.picker.click());
+el.drop.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    el.picker.click();
+  }
+});
+
+el.picker.addEventListener('change', () => {
+  if (el.picker.files) void addFiles(el.picker.files);
+  el.picker.value = '';
+});
+
+el.drop.addEventListener('dragenter', (event) => {
+  event.preventDefault();
+  dragDepth += 1;
+  el.drop.classList.add('dragging');
+});
+
+el.drop.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+});
+
+el.drop.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) el.drop.classList.remove('dragging');
+});
+
+el.drop.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dragDepth = 0;
+  el.drop.classList.remove('dragging');
+  if (event.dataTransfer?.files) void addFiles(event.dataTransfer.files);
+});
+
+el.list.addEventListener('click', (event) => {
+  const target = event.target as HTMLElement;
+  const row = target.closest<HTMLLIElement>('.row');
+  if (!row) return;
+
+  const item = items.find((entry) => entry.id === Number(row.dataset.id));
+  if (!item) return;
+
+  if (target.closest('.play-btn')) {
+    toggleItem(item);
+    return;
+  }
+  if (target.closest('.up')) {
+    moveItem(item.id, -1);
+    return;
+  }
+  if (target.closest('.down')) {
+    moveItem(item.id, 1);
+    return;
+  }
+  if (target.closest('.remove')) {
+    removeItem(item.id);
+  }
+});
+
+el.player.addEventListener('play', renderPlayState);
+el.player.addEventListener('pause', renderPlayState);
+el.player.addEventListener('ended', () => {
+  const index = items.findIndex((item) => item.id === currentId);
+  if (index >= 0 && index < items.length - 1) void playItem(items[index + 1]);
+  else renderPlayState();
+});
+el.player.addEventListener('error', () => {
+  if (currentId === null) return;
+  el.pbTitle.textContent = 'Titel kann nicht abgespielt werden';
+});
+
+el.prev.addEventListener('click', () => stepPlaylist(-1));
+el.next.addEventListener('click', () => stepPlaylist(1));
+el.convert.addEventListener('click', () => void convertAll());
+el.clear.addEventListener('click', clearAll);
+el.exportBtn.addEventListener('click', exportPlaylist);
+el.format.addEventListener('change', syncAll);
+
+syncAll();
+renderPlayState();
