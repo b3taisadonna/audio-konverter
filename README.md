@@ -2,16 +2,18 @@
 
 Eigenständige Web-App zur Audio-Konvertierung: Audiodateien werden **komplett lokal im Browser** in MP3 oder WAV umgewandelt – kein Upload, kein Server, kein Konto. Dazu gibt es eine **Chrome-Erweiterung** und ein **Firefox-Addon**, die dieselbe App offline mitbringen.
 
-![Screenshot der Web-App](docs/screenshot.jpg)
+![Screenshot der Web-App](https://audio-konverter-1drbu2.freebuff.site/screenshot.jpg)
 
 ## Sofort nutzen
 
 | Was | Wo |
 | --- | --- |
-| Web-App (gehostet) | <https://audio-konverter-1drbu2.freebuff.site> |
-| Chrome-Erweiterung | [audio-konverter-chrome-1.0.0.zip](https://github.com/b3taisadonna/audio-konverter/releases/download/v1.0.0/audio-konverter-chrome-1.0.0.zip) |
-| Firefox-Addon | [audio-konverter-firefox-1.0.0.zip](https://github.com/b3taisadonna/audio-konverter/releases/download/v1.0.0/audio-konverter-firefox-1.0.0.zip) |
-| Alle Releases | <https://github.com/b3taisadonna/audio-konverter/releases> |
+| Web-App | <https://audio-konverter-1drbu2.freebuff.site> |
+| Chrome-Erweiterung herunterladen | [audio-konverter-chrome-1.0.0.zip](https://audio-konverter-1drbu2.freebuff.site/audio-konverter-chrome-1.0.0.zip) |
+| Firefox-Addon herunterladen | [audio-konverter-firefox-1.0.0.zip](https://audio-konverter-1drbu2.freebuff.site/audio-konverter-firefox-1.0.0.zip) |
+| Preview-Umgebung | <https://audio-konverter-1drbu2-preview.freebuff.site> |
+
+Die ZIP-Dateien liegen neben der Web-App auf derselben Adresse und enthalten jeweils die komplette, offline lauffähige App samt Icons.
 
 ## Funktionen
 
@@ -26,7 +28,7 @@ Eigenständige Web-App zur Audio-Konvertierung: Audiodateien werden **komplett l
 
 ### Chrome / Edge / Brave (lokal testen)
 
-1. `npm install && npm run build:ext` (baut die App und kopiert sie nach `extension/chrome/app`)
+1. `npm install && npm run build:ext` (erzeugt Icons, baut die App und kopiert sie nach `extension/chrome/app`)
 2. `chrome://extensions` öffnen, **Entwicklermodus** aktivieren
 3. **„Entpackte Erweiterung laden“** → Ordner `extension/chrome` auswählen
 
@@ -77,13 +79,14 @@ Ein Klick auf das Toolbar-Icon öffnet die App in einem Tab; ist sie bereits off
 │   └── worker/
 │       ├── audio-worker.ts  Worker: MP3-Frame-Parser + WebCodecs, WAV-Parser, Kodierung
 │       └── client.ts        Worker-Client, Watchdog, Hauptthread-Fallback
+├── tools/make-icons.mjs     erzeugt die Erweiterungs-Icons ohne Abhängigkeiten
+├── extension/
+│   ├── chrome/              Manifest V3 für den Chrome Web Store
+│   └── firefox/             Manifest V3 für addons.mozilla.org
 ├── deploy/                  Deployment der Website (Freebuff Sites)
 │   ├── worker.js            Asset-Worker (liefert dist/ aus)
 │   ├── site.json            Deploy-Manifest
 │   └── site-id.txt          Site-ID und URLs
-├── extension/
-│   ├── chrome/              Manifest V3 für den Chrome Web Store
-│   └── firefox/             Manifest V3 für addons.mozilla.org
 ├── package.json
 ├── vite.config.ts
 └── tsconfig.json
@@ -112,7 +115,8 @@ cd audio-konverter
 npm install          # Abhängigkeiten (Vite, TypeScript, lamejs)
 npm run dev          # Dev-Server auf http://localhost:3000
 npm run build        # Typprüfung + Produktionsbuild nach dist/
-npm run build:ext    # Build + Kopie der App in beide Erweiterungsordner
+npm run icons        # erzeugt die Erweiterungs-Icons (16/32/48/128 px)
+npm run build:ext    # Icons + Build + Kopie der App in beide Erweiterungsordner
 npm run preview      # gebauten Stand lokal ausliefern
 ```
 
@@ -123,11 +127,20 @@ cd extension/chrome && zip -qr -X ../../release/audio-konverter-chrome-1.0.0.zip
 npx web-ext build --source-dir extension/firefox --artifacts-dir release --overwrite-dest
 ```
 
+Die Icons unter `extension/*/icons/` sind Build-Artefakte: `npm run icons` erzeugt sie reproduzierbar aus `tools/make-icons.mjs`, deshalb liegen sie nicht im Repository.
+
 Beide Manifeste enthalten `"version": "1.0.0"`; bei einem neuen Release dort (und in `package.json`) hochzählen und die ZIPs erneut bauen.
 
 ## Website veröffentlichen
 
-Die Website ist eine reine Static-App: `npm run build`, dann `dist/` über das Manifest `deploy/site.json` (Freebuff Sites) ausliefern. Der Asset-Worker in `deploy/worker.js` reicht jede Anfrage an `env.ASSETS` weiter, `spa: true` liefert auch für unbekannte Pfade `index.html`. `deploy/site-id.txt` hält die Projekt-ID sowie Produktions- und Preview-Adresse fest.
+Die Website ist eine reine Static-App: `npm run build`, dann `dist/` über das Manifest `deploy/site.json` (Freebuff Sites) ausliefern. Die Download-Pakete werden vor dem Deploy aus `release/` nach `dist/` kopiert, damit die Links aus der Tabelle oben funktionieren:
+
+```bash
+npm run build
+cp release/audio-konverter-chrome-1.0.0.zip release/audio-konverter-firefox-1.0.0.zip release/screenshot.jpg dist/
+```
+
+Der Asset-Worker in `deploy/worker.js` reicht jede Anfrage an `env.ASSETS` weiter, `spa: true` liefert auch für unbekannte Pfade `index.html`. `deploy/site-id.txt` hält die Projekt-ID sowie Produktions- und Preview-Adresse fest.
 
 ## Geprüfte Funktionen
 
