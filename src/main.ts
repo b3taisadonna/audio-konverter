@@ -1,6 +1,7 @@
 import './style.css';
 import { convertFile } from './worker/client';
 import { emptyTags, hasTags, readId3, type Tags } from './tags';
+import { extractUrls, importLink, shortUrl, type ImportedTrack } from './links';
 
 type State = 'ready' | 'working' | 'done' | 'error';
 type Format = 'mp3' | 'wav';
@@ -9,6 +10,10 @@ interface Item {
   id: number;
   file: File;
   tags: Tags;
+  /** Titel und Künstler aus Playlist/Link, falls die Datei selbst keine Tags hat. */
+  hintTitle?: string;
+  hintArtist?: string;
+  sourceUrl?: string;
   duration: number;
   state: State;
   progress: number;
@@ -23,6 +28,7 @@ const items: Item[] = [];
 const rows = new Map<number, HTMLLIElement>();
 let nextId = 1;
 let busy = false;
+let importing = false;
 let dragDepth = 0;
 
 let currentId: number | null = null;
@@ -46,6 +52,9 @@ const el = {
   clear: byId<HTMLButtonElement>('clear'),
   exportBtn: byId<HTMLButtonElement>('export'),
   summary: byId<HTMLSpanElement>('summary'),
+  linkInput: byId<HTMLTextAreaElement>('link-input'),
+  linkAdd: byId<HTMLButtonElement>('link-add'),
+  linkStatus: byId<HTMLParagraphElement>('link-status'),
   playerBar: byId<HTMLDivElement>('player-bar'),
   player: byId<HTMLAudioElement>('player'),
   pbPosition: byId<HTMLSpanElement>('pb-position'),
@@ -76,7 +85,7 @@ function baseName(file: File): string {
 }
 
 function displayTitle(item: Item): string {
-  return item.tags.title || baseName(item.file);
+  return item.tags.title || item.hintTitle || baseName(item.file);
 }
 
 function audioLike(file: File): boolean {
@@ -175,6 +184,8 @@ function updateMeta(item: Item): void {
       tags.innerHTML = `<b></b>${suffix ? ` — ${suffix}` : ''}`;
       const strong = tags.querySelector('b');
       if (strong) strong.textContent = displayTitle(item);
+    } else if (item.sourceUrl) {
+      tags.textContent = `Importiert von ${shortUrl(item.sourceUrl)}`;
     } else {
       tags.textContent = 'Keine ID3-Tags gefunden – Dateiname wird als Titel verwendet';
     }
@@ -270,9 +281,10 @@ function syncAll(): void {
   const totalBytes = items.reduce((sum, item) => sum + item.file.size, 0);
 
   el.empty.hidden = items.length > 0;
-  el.clear.disabled = busy || items.length === 0;
-  el.convert.disabled = busy || items.length === 0;
+  el.clear.disabled = busy || importing || items.length === 0;
+  el.convert.disabled = busy || importing || items.length === 0;
   el.exportBtn.disabled = items.length === 0;
+  el.linkAdd.disabled = importing;
   el.format.disabled = busy;
   el.bitrate.disabled = busy;
   el.bitrateField.hidden = el.format.value !== 'mp3';
@@ -351,7 +363,7 @@ function stepPlaylist(delta: number): void {
 }
 
 function moveItem(id: number, delta: number): void {
-  if (busy) return;
+  if (busy || importing) return;
   const index = items.findIndex((item) => item.id === id);
   if (index < 0) return;
   const target = index + delta;
@@ -371,7 +383,7 @@ function moveItem(id: number, delta: number): void {
 }
 
 function removeItem(id: number): void {
-  if (busy) return;
+  if (busy || importing) return;
   const index = items.findIndex((item) => item.id === id);
   if (index < 0) return;
 
@@ -409,39 +421,123 @@ function exportPlaylist(): void {
 
 // ---------- intake ----------
 
+interface ItemHints {
+  title?: string;
+  artist?: string;
+  sourceUrl?: string;
+}
+
+function createItem(file: File, hints: ItemHints = {}): Item {
+  return {
+    id: nextId++,
+    file,
+    tags: emptyTags(),
+    hintTitle: hints.title,
+    hintArtist: hints.artist,
+    sourceUrl: hints.sourceUrl,
+    duration: 0,
+    state: 'ready',
+    progress: 0,
+    note: '',
+  };
+}
+
+function appendItem(item: Item): void {
+  items.push(item);
+
+  const row = buildRow(item);
+  rows.set(item.id, row);
+  el.list.append(row);
+
+  updateMeta(item);
+  updateStatus(item);
+
+  void Promise.all([readDuration(item.file), readTags(item.file)]).then(([duration, tags]) => {
+    item.duration = duration;
+    // Angaben aus Playlist/Link nur ergänzen, nie überschreiben.
+    item.tags = {
+      ...tags,
+      title: tags.title || item.hintTitle || '',
+      artist: tags.artist || item.hintArtist || '',
+    };
+    updateMeta(item);
+    updatePlayerInfo();
+  });
+}
+
 async function addFiles(files: FileList | File[]): Promise<void> {
   const incoming = Array.from(files).filter(audioLike);
   if (incoming.length === 0) return;
 
-  for (const file of incoming) {
-    const item: Item = {
-      id: nextId++,
-      file,
-      tags: emptyTags(),
-      duration: 0,
-      state: 'ready',
-      progress: 0,
-      note: '',
-    };
-    items.push(item);
-
-    const row = buildRow(item);
-    rows.set(item.id, row);
-    el.list.append(row);
-
-    updateMeta(item);
-    updateStatus(item);
-
-    void Promise.all([readDuration(file), readTags(file)]).then(([duration, tags]) => {
-      item.duration = duration;
-      item.tags = tags;
-      updateMeta(item);
-      updatePlayerInfo();
-    });
-  }
+  for (const file of incoming) appendItem(createItem(file));
 
   renumber();
   syncAll();
+}
+
+// ---------- link import ----------
+
+function setLinkStatus(text: string, state: 'idle' | 'busy' | 'ok' | 'error' = 'idle'): void {
+  el.linkStatus.textContent = text;
+  el.linkStatus.className = `links-status ${state}`.trim();
+  el.linkStatus.hidden = text === '';
+}
+
+function failureText(failures: string[]): string {
+  const rest = failures.length > 3 ? ` · … und ${failures.length - 3} weitere` : '';
+  return `${failures.slice(0, 3).join(' · ')}${rest}`;
+}
+
+async function importFromLinks(): Promise<void> {
+  if (importing || busy) return;
+
+  const urls = extractUrls(el.linkInput.value);
+  if (urls.length === 0) {
+    setLinkStatus('Bitte mindestens einen Link mit http:// oder https:// einfügen.', 'error');
+    return;
+  }
+
+  importing = true;
+  syncAll();
+
+  let added = 0;
+  const failures: string[] = [];
+
+  for (let index = 0; index < urls.length; index += 1) {
+    const url = urls[index];
+    const prefix = urls.length > 1 ? `${index + 1}/${urls.length} · ` : '';
+
+    try {
+      const result = await importLink(url, {
+        report: (message) => setLinkStatus(`${prefix}${message}`, 'busy'),
+        onTrack: (track: ImportedTrack) => {
+          appendItem(createItem(track.file, track));
+          renumber();
+          syncAll();
+        },
+      });
+      added += result.added;
+      for (const failure of result.failures) failures.push(`${shortUrl(url)}: ${failure}`);
+    } catch (error) {
+      const reason = error instanceof Error && error.message ? error.message : 'Unbekannter Fehler';
+      failures.push(`${shortUrl(url)}: ${reason}`);
+    }
+  }
+
+  importing = false;
+  renumber();
+  syncAll();
+
+  if (added > 0) {
+    el.linkInput.value = '';
+    const done = `${added} Titel importiert.`;
+    setLinkStatus(
+      failures.length > 0 ? `${done} Nicht geladen: ${failureText(failures)}` : done,
+      failures.length > 0 ? 'error' : 'ok',
+    );
+  } else {
+    setLinkStatus(`Nicht geladen: ${failureText(failures)}`, 'error');
+  }
 }
 
 // ---------- conversion ----------
@@ -511,7 +607,7 @@ async function convertAll(): Promise<void> {
 }
 
 function clearAll(): void {
-  if (busy) return;
+  if (busy || importing) return;
   stopPlayback();
   for (const item of items) releaseOutput(item);
   items.length = 0;
@@ -597,6 +693,13 @@ el.player.addEventListener('error', () => {
 
 el.prev.addEventListener('click', () => stepPlaylist(-1));
 el.next.addEventListener('click', () => stepPlaylist(1));
+el.linkAdd.addEventListener('click', () => void importFromLinks());
+el.linkInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    void importFromLinks();
+  }
+});
 el.convert.addEventListener('click', () => void convertAll());
 el.clear.addEventListener('click', clearAll);
 el.exportBtn.addEventListener('click', exportPlaylist);
