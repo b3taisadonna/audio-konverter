@@ -1,6 +1,6 @@
 name: Release
 
-# Bei einem Tag wie v1.0.0 bauen und die ZIPs als Release-Assets anhängen
+# Bei einem Tag wie v1.1.0 bauen und die ZIPs als Release-Assets anhängen
 on:
   push:
     tags:
