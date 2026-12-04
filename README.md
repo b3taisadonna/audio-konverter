@@ -54,7 +54,7 @@ Ein Klick auf das Toolbar-Icon öffnet die App in einem Tab; ist sie bereits off
 
 1. ZIP `audio-konverter-firefox-<version>.zip` aus dem [Release](https://github.com/b3taisadonna/audio-konverter/releases) im [Entwickler-Hub](https://addons.mozilla.org/developers/) einreichen
 2. Mindestversion ist Firefox 140 (`data_collection_permissions: none` ist im Manifest gesetzt)
-3. Da die App gebündelt/minifiziert ist, kann Mozilla den Quellcode anfordern – er liegt in `src/`, der Build ist `npm run build:ext`
+3. Da die App gebündelt/minifiziert ist, fragt Mozilla den Quellcode ab: `tools/make-source-package.sh` packt ihn samt Build-Anleitung, die Formulartexte liegen in [`store/amo/`](store/amo/README.md)
 
 ## Nutzung
 
@@ -229,4 +229,8 @@ Der Dialog selbst lässt sich hier nicht automatisiert prüfen: headless-Chromiu
 
 MP3-Kodierung mit [lamejs](https://github.com/zhuker/lamejs) (`@breezystack/lamejs`), Build mit [Vite](https://vite.dev), Typen mit TypeScript.
 
-Es ist noch keine Lizenz festgelegt – solange keine LICENSE-Datei existiert, sind alle Rechte vorbehalten.
+## Lizenz
+
+Der Audio-Konverter steht unter der **GNU General Public License v3.0 oder später** (`GPL-3.0-or-later`), vollständiger Text in [`LICENSE`](LICENSE).
+
+Die einzige Laufzeit-Abhängigkeit ist der MP3-Encoder [lamejs](https://github.com/zhuker/lamejs) (`@breezystack/lamejs` 1.2.7) unter **LGPL-3.0**; der Volltext liegt in [`licenses/LGPL-3.0.txt`](licenses/LGPL-3.0.txt), Herkunft und Version in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Wer App oder Erweiterungspakete weitergibt, muss diese Hinweise mitgeben – der Quellcode ist öffentlich, damit die Bibliothek wie von der LGPL verlangt austauschbar bleibt.

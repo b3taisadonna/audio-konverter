@@ -11,6 +11,11 @@ extension/firefox/icons/
 # Lokale Pakete und Screenshots – die ZIPs baut der Release-Workflow
 release/
 
+# Store-Unterlagen: Screenshots und Quellpaket bleiben lokal bzw. werden neu gebaut
+store/amo/screenshots/
+store/amo/*.zip
+store/amo/icon-128.png
+
 # System
 .DS_Store
 Thumbs.db
