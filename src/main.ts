@@ -488,6 +488,61 @@ function failureText(failures: string[]): string {
   return `${failures.slice(0, 3).join(' · ')}${rest}`;
 }
 
+/**
+ * Host-Zugriff für den Link-Import. Die Erweiterungen fordern ihn optional an:
+ * der Dialog erscheint beim ersten Import, danach gilt die Erlaubnis weiter.
+ * Nur damit darf eine eingefügte Adresse auch ohne CORS-Freigabe geladen werden.
+ */
+const HOST_ORIGINS = ['http://*/*', 'https://*/*'];
+
+const PERMISSION_ASKED = 'Warte auf die Freigabe für Web-Adressen im Browser-Dialog …';
+
+const PERMISSION_DENIED =
+  'Ohne Zugriff auf Web-Adressen kann die Erweiterung den Link nicht laden. Erlaube ihn im Dialog beim nächsten Import (oder in den Einstellungen der Erweiterung) – oder lade die Datei herunter und ziehe sie hierher.';
+
+interface PermissionsApi {
+  request: (permissions: { origins: string[] }) => Promise<boolean>;
+}
+
+function extensionPermissions(): PermissionsApi | null {
+  const scope = globalThis as {
+    browser?: { permissions?: PermissionsApi };
+    chrome?: { permissions?: PermissionsApi };
+  };
+  const api = scope.browser?.permissions ?? scope.chrome?.permissions;
+  return api && typeof api.request === 'function' ? api : null;
+}
+
+/**
+ * Startet den Link-Import. In der Erweiterung zuerst die Berechtigungsabfrage –
+ * sie muss synchron im Klick-Handler laufen, sonst zeigt der Browser keinen
+ * Dialog. Bereits erteilte Rechte beantwortet `request` sofort mit `true`.
+ */
+function startLinkImport(): void {
+  const permissions = extensionPermissions();
+  if (!permissions) {
+    // Im Browser-Tab ohne Erweiterung: kein Host-Zugriff nötig, der Server muss CORS erlauben.
+    void importFromLinks();
+    return;
+  }
+
+  let answer: Promise<boolean>;
+  try {
+    answer = Promise.resolve(permissions.request({ origins: HOST_ORIGINS }));
+  } catch {
+    answer = Promise.resolve(false);
+  }
+
+  setLinkStatus(PERMISSION_ASKED, 'busy');
+  void answer.then(
+    (granted) => {
+      if (granted) void importFromLinks();
+      else setLinkStatus(PERMISSION_DENIED, 'error');
+    },
+    () => setLinkStatus(PERMISSION_DENIED, 'error'),
+  );
+}
+
 async function importFromLinks(): Promise<void> {
   if (importing || busy) return;
 
@@ -693,11 +748,11 @@ el.player.addEventListener('error', () => {
 
 el.prev.addEventListener('click', () => stepPlaylist(-1));
 el.next.addEventListener('click', () => stepPlaylist(1));
-el.linkAdd.addEventListener('click', () => void importFromLinks());
+el.linkAdd.addEventListener('click', () => startLinkImport());
 el.linkInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
-    void importFromLinks();
+    startLinkImport();
   }
 });
 el.convert.addEventListener('click', () => void convertAll());
