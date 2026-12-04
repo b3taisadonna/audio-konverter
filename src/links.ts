@@ -273,7 +273,7 @@ export async function importLink(rawUrl: string, handlers: ImportHandlers): Prom
   if (!url) throw new Error('Das ist kein gültiger http(s)-Link.');
 
   const provider = streamingProvider(url);
-  if (provider) throw new Error(streamingMessage(provider));
+  if (provider) throw new Error(streamingMessage(provider, url));
 
   handlers.report(`Lade ${shortUrl(url)} …`);
   const resource = await download(url, (ratio) => {
@@ -571,9 +571,31 @@ function errorMessage(error: unknown): string {
 /** Dienste, deren Titel nur als geschützter Stream (DRM) vorliegen. */
 const DRM_PROVIDERS = new Set(['Spotify', 'Apple Music', 'Amazon Music', 'Deezer', 'Tidal']);
 
-function streamingMessage(provider: string): string {
+/** Verweist die Adresse auf eine Playlist/Album-Seite des Dienstes? */
+function isServicePlaylist(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl);
+    const segments = url.pathname.toLowerCase().split('/').filter(Boolean);
+    if (segments.some((part) => /^(playlist|playlists|album|albums|sets)$/.test(part))) return true;
+    // YouTube: Listen werden über den Parameter `list` adressiert.
+    return /youtu\.?be/.test(url.hostname) && Boolean(url.searchParams.get('list'));
+  } catch {
+    return false;
+  }
+}
+
+function streamingMessage(provider: string, rawUrl?: string): string {
+  const playlist = rawUrl ? isServicePlaylist(rawUrl) : false;
+
   if (DRM_PROVIDERS.has(provider)) {
+    if (playlist) {
+      return `${provider} gibt Playlists nur als geschützte Streams (DRM) aus – im Browser lässt sich daraus keine Audiodatei gewinnen. Lade die Titel einzeln in der ${provider}-App herunter und ziehe die Dateien hierher.`;
+    }
     return `${provider} liefert nur geschützte Streams (DRM) – daraus lässt sich im Browser keine Audiodatei gewinnen. Lade den Titel in der ${provider}-App herunter und ziehe die Datei hierher.`;
+  }
+
+  if (playlist) {
+    return `${provider} liefert eine Webseite statt einer Playlist-Datei (M3U/PLS); ohne Server kann der Browser die Titel daraus nicht laden. Lade die Titel einzeln herunter (soweit der Dienst das anbietet) und ziehe die Dateien hierher.`;
   }
 
   return `${provider} liefert eine Webseite, keine Audiodatei; ohne Server kann der Browser daraus keinen Ton laden. Lade den Titel herunter (soweit der Dienst das anbietet) und ziehe die Datei hierher.`;
