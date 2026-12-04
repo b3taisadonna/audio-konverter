@@ -1,7 +1,14 @@
 import './style.css';
 import { convertFile } from './worker/client';
 import { emptyTags, hasTags, readId3, type Tags } from './tags';
-import { extractUrls, importLink, shortUrl, type ImportedTrack } from './links';
+import {
+  extractUrls,
+  importLink,
+  importPlaylistFile,
+  isPlaylistFile,
+  shortUrl,
+  type ImportedTrack,
+} from './links';
 
 type State = 'ready' | 'working' | 'done' | 'error';
 type Format = 'mp3' | 'wav';
@@ -466,13 +473,73 @@ function appendItem(item: Item): void {
 }
 
 async function addFiles(files: FileList | File[]): Promise<void> {
-  const incoming = Array.from(files).filter(audioLike);
+  const incoming = Array.from(files);
   if (incoming.length === 0) return;
 
-  for (const file of incoming) appendItem(createItem(file));
+  const audio: File[] = [];
+  const playlists: File[] = [];
 
+  // Playlist zuerst prüfen: `.m3u` kommt je nach System auch als audio/x-mpegurl.
+  for (const file of incoming) {
+    if (await isPlaylistFile(file)) playlists.push(file);
+    else if (audioLike(file)) audio.push(file);
+  }
+
+  if (audio.length === 0 && playlists.length === 0) return;
+
+  for (const file of audio) appendItem(createItem(file));
   renumber();
   syncAll();
+
+  if (playlists.length > 0) await importDroppedPlaylists(playlists);
+}
+
+/** Playlist-Dateien, die ins Fenster gezogen wurden, über die Statuszeile importieren. */
+async function importDroppedPlaylists(files: File[]): Promise<void> {
+  if (importing) {
+    setLinkStatus('Es läuft bereits ein Import – bitte kurz warten.', 'error');
+    return;
+  }
+
+  importing = true;
+  syncAll();
+
+  let added = 0;
+  const failures: string[] = [];
+
+  for (const file of files) {
+    setLinkStatus(`Playlist ${file.name} …`, 'busy');
+
+    try {
+      const result = await importPlaylistFile(file, {
+        report: (message) => setLinkStatus(`Playlist ${file.name}: ${message}`, 'busy'),
+        onTrack: (track: ImportedTrack) => {
+          appendItem(createItem(track.file, track));
+          renumber();
+          syncAll();
+        },
+      });
+      added += result.added;
+      for (const failure of result.failures) failures.push(`${file.name}: ${failure}`);
+    } catch (error) {
+      const reason = error instanceof Error && error.message ? error.message : 'Unbekannter Fehler';
+      failures.push(`${file.name}: ${reason}`);
+    }
+  }
+
+  importing = false;
+  renumber();
+  syncAll();
+
+  if (added > 0) {
+    const done = `${added} Titel aus Playlist importiert.`;
+    setLinkStatus(
+      failures.length > 0 ? `${done} Nicht geladen: ${failureText(failures)}` : done,
+      failures.length > 0 ? 'error' : 'ok',
+    );
+  } else {
+    setLinkStatus(`Nicht geladen: ${failureText(failures)}`, 'error');
+  }
 }
 
 // ---------- link import ----------

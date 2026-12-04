@@ -33,6 +33,7 @@ MP3 und WAV parst die App selbst, inklusive ID3v2 und 8/16/24/32-Bit-PCM. M4A/AA
 
 LINKS IMPORTIEREN
 Ein Link muss direkt auf eine Audiodatei zeigen (zum Beispiel https://…/titel.mp3) oder auf eine Playlist-Datei mit direkten Audiolinks (M3U, M3U8, PLS). Titel und Künstler aus #EXTINF-Zeilen landen in der Warteschlange und in den ID3-Tags.
+Eine Playlist-Datei (.m3u, .m3u8, .pls) lässt sich auch einfach ins Fenster ziehen oder über „Dateien auswählen“ öffnen; ihre Einträge müssen vollständige http(s)-Adressen enthalten.
 Beim ersten Import fragt Firefox einmalig nach dem Zugriff auf Web-Adressen. Diesen Zugriff braucht ausschließlich der Link-Import: Nur damit darf die Erweiterung eine eingefügte Adresse auch dann laden, wenn der fremde Server das Laden aus dem Browser (CORS) nicht erlaubt. Wird die Freigabe abgelehnt, erklärt die App den Grund und verweist auf Herunterladen und Ziehen der Datei; entziehen lässt sich die Erlaubnis jederzeit in den Einstellungen der Erweiterung.
 Streaming-Dienste wie Spotify, YouTube, Apple Music, Deezer, Tidal oder Amazon Music liefern Webseiten statt Audiodateien – solche Links werden mit einer klaren Meldung abgelehnt. HLS-Streams (.m3u8 mit Segmenten) werden nicht unterstützt.
 

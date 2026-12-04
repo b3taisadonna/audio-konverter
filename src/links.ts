@@ -280,21 +280,57 @@ export async function importLink(rawUrl: string, handlers: ImportHandlers): Prom
   }
 
   if (isPlaylistResource(resource, head)) {
-    const text = await resource.blob.text();
-    if (isHls(text)) {
-      throw new Error(
-        'Das ist ein HLS-Stream (.m3u8 mit Segmenten). Importieren lassen sich nur Playlists mit direkten Audiolinks (M3U/PLS).',
-      );
-    }
-
-    const tracks = parsePlaylist(text, resource.url);
-    if (tracks.length === 0) throw new Error('In der Playlist wurden keine Audiolinks gefunden.');
-
-    return importTracks(tracks, handlers);
+    return importPlaylistText(await resource.blob.text(), resource.url, handlers);
   }
 
   handlers.onTrack(toImportedTrack(resource, undefined, url));
   return { added: 1, failures: [] };
+}
+
+/**
+ * Importiert eine Playlist-Datei vom Rechner (M3U/M3U8/PLS). Die Einträge
+ * müssen vollständige http(s)-Adressen enthalten: ohne Basis-URL gibt es
+ * keinen Bezugspunkt für relative Pfade.
+ */
+export async function importPlaylistFile(file: File, handlers: ImportHandlers): Promise<ImportResult> {
+  return importPlaylistText(await file.text(), undefined, handlers);
+}
+
+/**
+ * Eine Playlist-Datei? Endung oder Inhalt entscheiden – Dateien vom Rechner
+ * kommen oft ohne brauchbaren MIME-Typ an, und eine Audiodatei heißt nie so.
+ */
+export async function isPlaylistFile(file: File): Promise<boolean> {
+  if (/\.(m3u8?|pls)$/i.test(file.name)) return true;
+
+  try {
+    const head = (await file.slice(0, 2048).text()).replace(/^\uFEFF/, '').trimStart();
+    return /^#EXTM3U/i.test(head) || /^\[playlist\]/i.test(head);
+  } catch {
+    return false;
+  }
+}
+
+const HLS_MESSAGE =
+  'Das ist ein HLS-Stream (.m3u8 mit Segmenten). Importieren lassen sich nur Playlists mit direkten Audiolinks (M3U/PLS).';
+
+async function importPlaylistText(
+  text: string,
+  baseUrl: string | undefined,
+  handlers: ImportHandlers,
+): Promise<ImportResult> {
+  if (isHls(text)) throw new Error(HLS_MESSAGE);
+
+  const tracks = parsePlaylist(text, baseUrl);
+  if (tracks.length === 0) {
+    throw new Error(
+      baseUrl
+        ? 'In der Playlist wurden keine Audiolinks gefunden.'
+        : 'In der Playlist steckt kein vollständiger http(s)-Link. Bei einer Datei vom Rechner müssen alle Einträge absolute Adressen enthalten.',
+    );
+  }
+
+  return importTracks(tracks, handlers);
 }
 
 async function importTracks(tracks: LinkTrack[], handlers: ImportHandlers): Promise<ImportResult> {
@@ -310,7 +346,7 @@ async function importTracks(tracks: LinkTrack[], handlers: ImportHandlers): Prom
 
     const provider = streamingProvider(track.url);
     if (provider) {
-      failures.push(`${label} (${provider} wird nicht unterstützt)`);
+      failures.push(`${label} (${provider}: keine Audiodatei)`);
       continue;
     }
 
@@ -487,6 +523,13 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'unbekannter Fehler';
 }
 
+/** Dienste, deren Titel nur als geschützter Stream (DRM) vorliegen. */
+const DRM_PROVIDERS = new Set(['Spotify', 'Apple Music', 'Amazon Music', 'Deezer', 'Tidal']);
+
 function streamingMessage(provider: string): string {
-  return `${provider} liefert Webseiten, keine Audiodateien. Ohne Server kann der Browser daraus keinen Ton laden – lade den Titel herunter bzw. exportiere ihn und ziehe die Datei dann hierher.`;
+  if (DRM_PROVIDERS.has(provider)) {
+    return `${provider} liefert nur geschützte Streams (DRM) – daraus lässt sich im Browser keine Audiodatei gewinnen. Lade den Titel in der ${provider}-App herunter und ziehe die Datei hierher.`;
+  }
+
+  return `${provider} liefert eine Webseite, keine Audiodatei; ohne Server kann der Browser daraus keinen Ton laden. Lade den Titel herunter (soweit der Dienst das anbietet) und ziehe die Datei hierher.`;
 }
