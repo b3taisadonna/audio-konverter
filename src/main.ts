@@ -773,8 +773,33 @@ el.drop.addEventListener('drop', (event) => {
   event.preventDefault();
   dragDepth = 0;
   el.drop.classList.remove('dragging');
-  if (event.dataTransfer?.files) void addFiles(event.dataTransfer.files);
+
+  if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+    void addFiles(event.dataTransfer.files);
+    return;
+  }
+
+  // Ein Link (oder mehrere) aus einem anderen Tab/Fenster gezogen.
+  const text = droppedText(event);
+  if (extractUrls(text).length === 0) return;
+
+  el.linkInput.value = text.trim();
+  // Der Drop ist eine Nutzergeste: Der Berechtigungsdialog darf hier aufgehen.
+  startLinkImport();
 });
+
+function droppedText(event: DragEvent): string {
+  const data = event.dataTransfer;
+  if (!data) return '';
+
+  const types = Array.from(data.types ?? []);
+  if (types.includes('text/uri-list')) {
+    const list = data.getData('text/uri-list');
+    if (list.trim()) return list;
+  }
+
+  return types.includes('text/plain') ? data.getData('text/plain') : '';
+}
 
 el.list.addEventListener('click', (event) => {
   const target = event.target as HTMLElement;
