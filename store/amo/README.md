@@ -36,7 +36,7 @@ Die Paketdatei selbst ist das Release-Asset `audio-konverter-firefox-1.1.2.zip` 
 ## Was noch von dir kommt
 
 - [ ] AMO-Konto (kostenlos) und die Entscheidung, ob das Add-on unter einem eigenen oder einem Organisationskonto erscheint
-- [ ] **Support-Adresse** für das Formular – ich erfinde keine; `listing.md` hat dafür eine markierte Lücke
+- [x] Support-Adresse für das Formular – in `listing.md` eingetragen (`Mail.oooxo@gmx.de`)
 - [x] Bestätigung der Lizenzwahl – **GPL-3.0-or-later**, bestätigt und mit Commit [`e3a1a0b`](https://github.com/b3taisadonna/audio-konverter/commit/e3a1a0b9b04f32ed967b6b78b67b3da203da37f2) auf `main` committet (siehe unten)
 - [ ] Upload von ZIP, Quell-ZIP und Screenshots
 
