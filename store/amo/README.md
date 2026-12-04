@@ -30,7 +30,7 @@ Die Paketdatei selbst ist das Release-Asset `audio-konverter-firefox-1.1.2.zip` 
   - `audio-worker-CJ5aOQJ5.js` – `b6218c4129a359bb53900861d8696f037b51dab1ffdb143e255e90b642bfc5d6`
   - `index-BxRD_HAr.css` – `1f3b485747aab2a59e5b6726fab76a5a60a4fe95fdde03e08981e4626e5452f9`
 - **Kein Remote-Code:** Suche nach `eval(` und `new Function` in den gebauten Bundles ergibt keine Treffer.
-- **Link-Import mit PLS-Playlist (ausgelieferte Seite, Chromium):** ein PLS-Link mit relativen Einträgen (`File1=audio/erster.mp3`, `File2=./audio/zweiter.mp3`) ergibt „3 Titel importiert.“ – die relativen Pfade werden gegen die Playlist-Adresse aufgelöst, `Title=`-Angaben landen als Titel und Künstler in der Warteschlange. Wie bei M3U gilt: Der fremde Server muss das Laden erlauben (CORS) bzw. in der Erweiterung einmalig per optionaler Host-Freigabe zugestimmt sein.
+- **Link-Import mit PLS-Playlist (ausgelieferte Seite, Chromium):** ein PLS-Link mit relativen Einträgen (`File1=audio/erster.mp3`, `File2=./audio/zweiter.mp3`) ergibt „3 Titel importiert.“ – die relativen Pfade werden gegen die Playlist-Adresse aufgelöst, `Title=`-Angaben landen als Titel und Künstler in der Warteschlange. Wie bei M3U gilt: Auf der Website muss der fremde Server das Laden erlauben (CORS); in der Erweiterung wird dafür beim ersten Import einmalig die optionale Host-Freigabe erfragt – ohne diese Freigabe wird nichts geladen.
 - **Linter:** `web-ext lint` über das 1.1.2-Paket: 0 Fehler, 2 Warnungen (`innerHTML` im gebündelten App-Code, `data_collection_permissions` erst ab Firefox für Android 142); `optional_host_permissions` erzeugt keine Warnung.
 
 ## Was noch von dir kommt
