@@ -74,11 +74,11 @@ Der Audio-Konverter verarbeitet Audiodateien ausschließlich im Browser. Es gibt
 
 | Feld | Eintrag |
 | --- | --- |
-| Support Email | **[eintragen – z. B. eine eigene Adresse oder ein GitHub-Issue-Postfach]** |
+| Support Email | `Mail.oooxo@gmx.de` |
 | Support Site | <https://github.com/b3taisadonna/audio-konverter/issues> |
 | Homepage | <https://audio-konverter-1drbu2.freebuff.site> |
 
-AMO verlangt eine erreichbare Support-Adresse; Rückfragen der Prüfung landen dort. Ohne Eintrag bleibt das Feld leer und die Prüfung kann dich nicht erreichen – deshalb ist das der einzige Punkt, den ich nicht ausfüllen kann.
+AMO verlangt eine erreichbare Support-Adresse; Rückfragen der Prüfung landen dort. Die Adresse erscheint öffentlich im Store-Eintrag – prüfe vor dem Absenden, dass sie weiterhin erreichbar ist und du sie für Store-Rückfragen nutzen willst.
 
 ## Screenshots (Feld „Screenshots“, Reihenfolge)
 
