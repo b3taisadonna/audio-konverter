@@ -36,19 +36,21 @@ Die Paketdatei selbst ist das Release-Asset `audio-konverter-firefox-1.1.2.zip` 
 
 - [ ] AMO-Konto (kostenlos) und die Entscheidung, ob das Add-on unter einem eigenen oder einem Organisationskonto erscheint
 - [ ] **Support-Adresse** für das Formular – ich erfinde keine; `listing.md` hat dafür eine markierte Lücke
-- [ ] Bestätigung der Lizenzwahl (siehe unten)
+- [x] Bestätigung der Lizenzwahl – **GPL-3.0-or-later**, bestätigt und mit Commit [`e3a1a0b`](https://github.com/b3taisadonna/audio-konverter/commit/e3a1a0b9b04f32ed967b6b78b67b3da203da37f2) auf `main` committet (siehe unten)
 - [ ] Upload von ZIP, Quell-ZIP und Screenshots
 
-## Lizenz – Stand und Empfehlung
+## Lizenz – entschieden: GPL-3.0-or-later
 
-Das Repo hatte bisher **keine** `LICENSE`, im gebündelten Code steckt aber `@breezystack/lamejs` unter **LGPL-3.0**. „Alle Rechte vorbehalten“ plus LGPL-Bibliothek ist ein Widerspruch, den ein Store-Review ansprechen kann.
+Die Lizenzwahl ist **bestätigt** und liegt auf `main` (Commit [`e3a1a0b`](https://github.com/b3taisadonna/audio-konverter/commit/e3a1a0b9b04f32ed967b6b78b67b3da203da37f2), Parent `106acb3`). Vorher hatte das Repo **keine** `LICENSE`, im gebündelten Code steckt aber `@breezystack/lamejs` unter **LGPL-3.0** – „Alle Rechte vorbehalten“ plus LGPL-Bibliothek wäre ein Widerspruch gewesen, den ein Store-Review ansprechen kann.
 
-Vorbereitet ist deshalb **GPL-3.0-or-later** für das Projekt (`LICENSE`, 674 Zeilen, unverändert von gnu.org) plus `licenses/LGPL-3.0.txt` und `THIRD-PARTY-NOTICES.md` für die Bibliothek. Warum diese Kombination:
+Mit dem Commit sind diese Dateien versioniert: `LICENSE` (674 Zeilen, unverändert von gnu.org), `licenses/LGPL-3.0.txt`, `THIRD-PARTY-NOTICES.md`, `"license": "GPL-3.0-or-later"` in `package.json`, der Lizenzabschnitt im README sowie diese Unterlagen und die beiden Werkzeuge. Im AMO-Formular ist deshalb **„GNU General Public License v3.0“** zu wählen.
+
+Warum diese Kombination:
 
 - Die LGPL erlaubt das Einbetten in ein Werk unter GPL-3.0; umgekehrt wäre „MIT plus LGPL-Bibliothek“ nur mit zusätzlichen Pflichten (Lizenztext, Hinweis, Austauschbarkeit) sauber – bei einem minifizierten Einzelbundle der unbequemere Weg.
 - GPL-3.0 ist im AMO-Formular als fertige Option vorhanden, es muss also nichts Freitext eingetragen werden.
 - Der Quellcode ist ohnehin öffentlich; die GPL verlangt nichts, was dieses Projekt nicht schon tut.
 
-Wenn du lieber permissiv bleiben willst (MIT/Apache-2.0), ist das möglich, ändert aber die Pflichten gegenüber lamejs: Dann müssen Lizenztext und Herkunftshinweis auch im ausgelieferten Paket und auf der Website mitgegeben werden, und die Austauschbarkeit der Bibliothek muss praktisch gewährleistet sein. Sag Bescheid, dann tausche ich `LICENSE` und den Lizenzabschnitt im README entsprechend aus.
+Der Lizenz- und Herkunftshinweis steht seitdem auch im Footer der Website (Links auf `LICENSE` und `THIRD-PARTY-NOTICES.md`); die Website wird getrennt von den Erweiterungen ausgeliefert. Diese Änderung kam **nach** dem 1.1.2-Release, steckt also nicht im eingereichten `audio-konverter-firefox-1.1.2.zip`. Für die Prüfung gilt weiterhin: Paket aus dem Release v1.1.2 und Quellpaket aus dem Stand `e3a1a0b` (`audio-konverter-1.1.2-source.zip`, SHA-256 `a0318e0e6790798046368654d0ee194a72fec175f948e5a1df33a2fd158acfa6`), das den Build byte-identisch reproduziert. Commits nach `e3a1a0b` (Footer-Hinweis, Kopie der Lizenzdateien in den Build) gehören zum nächsten Release und sind **nicht** Teil des 1.1.2-Quellpakets – wer den Build nachvollziehen will, nimmt genau diesen Stand, nicht den jeweils aktuellen `main`.
 
 **Keine Rechtsberatung:** Die Einordnung oben ist technisch und lizenzlogisch begründet, ersetzt aber keine anwaltliche Prüfung – bei einem Store-Release ist eine kurze Bestätigung der Lizenzwahl sinnvoll.

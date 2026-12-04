@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && cp LICENSE THIRD-PARTY-NOTICES.md dist/",
     "build:ext": "npm run icons && npm run build && rm -rf extension/chrome/app extension/firefox/app && cp -r dist extension/chrome/app && cp -r dist extension/firefox/app",
     "icons": "node tools/make-icons.mjs",
     "preview": "vite preview"

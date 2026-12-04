@@ -154,14 +154,14 @@ Für eine neue Version: Nummer in `package.json`, `extension/chrome/manifest.jso
 
 ## Website veröffentlichen
 
-Die Website ist eine reine Static-App: `npm run build`, dann `dist/` über das Manifest `deploy/site.json` (Freebuff Sites) ausliefern. Für das Screenshot-Bild im README wird der lokale Screenshot mit ins Deploy-Verzeichnis gelegt:
+Die Website ist eine reine Static-App: `npm run build`, dann `dist/` über das Manifest `deploy/site.json` (Freebuff Sites) ausliefern. `npm run build` legt dabei `LICENSE` und `THIRD-PARTY-NOTICES.md` mit in `dist/` – die beiden Links aus dem Footer der App zeigen genau dorthin. Für das Screenshot-Bild im README wird der lokale Screenshot zusätzlich ins Deploy-Verzeichnis gelegt:
 
 ```bash
 npm run build
 cp release/screenshot.jpg dist/
 ```
 
-Der Asset-Worker in `deploy/worker.js` reicht jede Anfrage an `env.ASSETS` weiter, `spa: true` liefert auch für unbekannte Pfade `index.html`. `deploy/site-id.txt` hält die Projekt-ID sowie Produktions- und Preview-Adresse fest.
+Der Asset-Worker in `deploy/worker.js` reicht jede Anfrage an `env.ASSETS` weiter, `spa: true` liefert auch für unbekannte Pfade `index.html`; nur für `/LICENSE` setzt er `Content-Type: text/plain`, damit der Footer-Link den Lizenztext anzeigt statt ihn herunterzuladen. `deploy/site-id.txt` hält die Projekt-ID sowie Produktions- und Preview-Adresse fest.
 
 ## Geprüfte Funktionen
 

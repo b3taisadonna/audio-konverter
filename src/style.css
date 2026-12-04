@@ -633,6 +633,25 @@ footer {
   line-height: 1.6;
 }
 
+footer p {
+  margin: 0;
+}
+
+footer p + p {
+  margin-top: 6px;
+}
+
+footer a {
+  color: #a7b0c4;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+footer a:hover {
+  color: #d3d9e6;
+}
+
 @media (max-width: 620px) {
   .app {
     padding: 26px 16px 56px;
