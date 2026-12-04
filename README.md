@@ -197,7 +197,7 @@ Den Host-Zugriff braucht ausschließlich der Link-Import; Konvertierung und Wied
 | --- | --- | --- |
 | Hinweis bei der Installation | Zugriff auf alle Websites | nur `storage`, kein Website-Zugriff |
 | Link-Import | sofort, auch bei Servern ohne CORS-Freigabe | ein Dialog beim ersten Import, danach gilt die Erlaubnis weiter |
-| Nutzer lehnt ab | – | Import scheitert mit der CORS-Meldung; Download und Ziehen der Datei bleiben |
+| Nutzer lehnt ab | – | kein Importversuch; eine Meldung erklärt den Grund und verweist auf Download und Ziehen der Datei |
 | Store-Prüfung | breite Rechte müssen begründet werden | geringste Rechte, weniger Rückfragen |
 | Aufwand | – | Abfrage im Klick-Handler (Nutzergeste) und eigene Meldung für den Ablehnungsfall |
 
