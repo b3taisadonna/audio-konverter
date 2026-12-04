@@ -38,6 +38,8 @@ interface Resource {
   blob: Blob;
   url: string;
   contentType: string;
+  /** Dateiname aus `Content-Disposition`, falls der Server einen mitschickt. */
+  fileName?: string;
 }
 
 /** Obergrenze pro Datei, damit der Browser-Speicher nicht überläuft. */
@@ -93,14 +95,21 @@ const STREAMING: Array<[string, string[]]> = [
 
 // ---------- Texteingabe ----------
 
-/** Alle http(s)-Links aus einem eingefügten Text, ohne Duplikate. */
+/**
+ * Alle Links aus einem eingefügten Text, ohne Duplikate – vollständige Adressen
+ * und solche ohne Protokoll (`beispiel.de/titel.mp3`), wie sie aus der
+ * Adresszeile kopiert werden.
+ */
 export function extractUrls(text: string): string[] {
-  const found = text.match(/https?:\/\/[^\s<>"'`]+/gi) ?? [];
+  const found =
+    text.match(
+      /(?:https?:\/\/|www\.)[^\s<>"'`]+|(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s<>"'`]+/gi,
+    ) ?? [];
   const urls: string[] = [];
 
   for (const raw of found) {
-    const cleaned = raw.replace(/[)\].,;:!?]+$/g, '');
-    if (!urls.includes(cleaned)) urls.push(cleaned);
+    const normalized = normalizeUrl(raw);
+    if (normalized && !urls.includes(normalized)) urls.push(normalized);
   }
 
   return urls;
@@ -380,12 +389,15 @@ async function download(url: string, onProgress?: (ratio: number) => void): Prom
     // fremde Server bekommen keine Sitzungsdaten.
     response = await fetch(url, { mode: 'cors', credentials: 'same-origin', redirect: 'follow' });
   } catch {
-    throw new Error('Server nicht erreichbar oder blockiert das Laden aus dem Browser (CORS)');
+    throw new Error(
+      'Server nicht erreichbar oder blockiert das Laden aus dem Browser (CORS) – in der Erweiterung klappt es nach der Freigabe für Web-Adressen',
+    );
   }
 
   if (!response.ok) throw new Error(`Der Server antwortet mit HTTP ${response.status}`);
 
   const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+  const fileName = fileNameFromDisposition(response.headers.get('content-disposition'));
   const declared = Number(response.headers.get('content-length') ?? '0');
 
   if (declared > MAX_BYTES) {
@@ -399,7 +411,27 @@ async function download(url: string, onProgress?: (ratio: number) => void): Prom
   if (blob.size === 0) throw new Error('Der Server hat eine leere Datei geliefert');
   if (blob.size > MAX_BYTES) throw new Error(`Die Datei ist größer als ${MAX_BYTES / 1048576} MB`);
 
-  return { blob, url: response.url || url, contentType };
+  return { blob, url: response.url || url, contentType, fileName: fileName ?? undefined };
+}
+
+/** `filename="titel.mp3"` oder `filename*=UTF-8''titel.mp3` aus dem Header. */
+function fileNameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+
+  const extended = /filename\*\s*=\s*([^;]+)/i.exec(header);
+  if (extended) {
+    const value = extended[1].trim().replace(/^["']|["']$/g, '');
+    const [, encoded = value] = /^[^']*'[^']*'(.*)$/.exec(value) ?? [];
+    try {
+      return decodeURIComponent(encoded) || null;
+    } catch {
+      return encoded || null;
+    }
+  }
+
+  const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(header);
+  const value = (plain?.[2] ?? plain?.[1] ?? '').trim();
+  return value || null;
 }
 
 async function readStream(
@@ -465,18 +497,23 @@ function toImportedTrack(
 }
 
 function fileNameFor(resource: Resource, track?: LinkTrack): string {
-  let base = '';
+  // Ein vom Server genannter Name hat Vorrang: Download-Endpunkte wie
+  // `/download?id=42` tragen selbst keine Endung.
+  let base = resource.fileName ? safeName(resource.fileName) : '';
 
-  try {
-    const path = new URL(resource.url).pathname;
-    const last = path.split('/').filter(Boolean).pop() ?? '';
-    base = safeName(decodeURIComponent(last));
-  } catch {
-    base = '';
+  if (!base) {
+    try {
+      const path = new URL(resource.url).pathname;
+      const last = path.split('/').filter(Boolean).pop() ?? '';
+      base = safeName(decodeURIComponent(last));
+    } catch {
+      base = '';
+    }
   }
 
   if (!base || !/\.[a-z0-9]{2,5}$/i.test(base)) {
-    const label = safeName(track?.title ?? '') || base.replace(/\.[a-z0-9]+$/i, '') || 'titel';
+    const label =
+      safeName(track?.title ?? '') || base.replace(/\.[a-z0-9]+$/i, '') || 'titel';
     base = `${label}.${extensionFor(resource.contentType) ?? 'mp3'}`;
   }
 
@@ -506,9 +543,17 @@ function safeName(value: string): string {
 }
 
 function normalizeUrl(value: string): string | null {
+  const candidate = value.trim().replace(/[)\].;:!?]+$/g, '');
+  if (!candidate) return null;
+
+  // Ohne Protokoll („beispiel.de/titel.mp3“) ergänzt der Import https.
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(candidate) ? candidate : `https://${candidate}`;
+
   try {
-    const url = new URL(value.trim());
-    return /^https?:$/.test(url.protocol) ? url.toString() : null;
+    const url = new URL(withScheme);
+    if (!/^https?:$/.test(url.protocol)) return null;
+    if (!url.hostname.includes('.') && url.hostname !== 'localhost') return null;
+    return url.toString();
   } catch {
     return null;
   }
