@@ -569,6 +569,7 @@ const PERMISSION_DENIED =
 
 interface PermissionsApi {
   request: (permissions: { origins: string[] }) => Promise<boolean>;
+  contains?: (permissions: { origins: string[] }) => Promise<boolean>;
 }
 
 function extensionPermissions(): PermissionsApi | null {
@@ -585,6 +586,8 @@ function extensionPermissions(): PermissionsApi | null {
  * sie muss synchron im Klick-Handler laufen, sonst zeigt der Browser keinen
  * Dialog. Bereits erteilte Rechte beantwortet `request` sofort mit `true`.
  */
+let permissionPending = false;
+
 function startLinkImport(): void {
   const permissions = extensionPermissions();
   if (!permissions) {
@@ -592,6 +595,10 @@ function startLinkImport(): void {
     void importFromLinks();
     return;
   }
+  // Solange ein Dialog offen ist, keine zweite Abfrage starten: der zweite
+  // Aufruf stünde außerhalb der Nutzergeste und würde als „abgelehnt“ enden.
+  if (permissionPending) return;
+  permissionPending = true;
 
   let answer: Promise<boolean>;
   try {
@@ -601,13 +608,33 @@ function startLinkImport(): void {
   }
 
   setLinkStatus(PERMISSION_ASKED, 'busy');
-  void answer.then(
-    (granted) => {
-      if (granted) void importFromLinks();
-      else setLinkStatus(PERMISSION_DENIED, 'error');
-    },
-    () => setLinkStatus(PERMISSION_DENIED, 'error'),
-  );
+
+  const finish = (granted: boolean): void => {
+    permissionPending = false;
+    if (granted) void importFromLinks();
+    else setLinkStatus(PERMISSION_DENIED, 'error');
+  };
+
+  /**
+   * `request` antwortet in Chrome auch dann `false`, wenn die Freigabe erteilt
+   * wurde (etwa weil der Dialog erst nach einem zweiten Klick beantwortet
+   * wurde). Deshalb vor der Ablehnungsmeldung den tatsächlichen Stand prüfen.
+   */
+  const confirm = (): void => {
+    if (!permissions.contains) {
+      finish(false);
+      return;
+    }
+    permissions.contains({ origins: HOST_ORIGINS }).then(
+      (has) => finish(has),
+      () => finish(false),
+    );
+  };
+
+  void answer.then((granted) => {
+    if (granted) finish(true);
+    else confirm();
+  }, confirm);
 }
 
 async function importFromLinks(): Promise<void> {
