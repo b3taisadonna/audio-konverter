@@ -5,7 +5,7 @@ Zwei Fassungen: eine für Nutzer (deutsch, steht so auch in der Beschreibung und
 ## Für Nutzer (deutsch)
 
 **Website-Zugriff (optional, `http://*/*` und `https://*/*`)**
-Den braucht ausschließlich der Link-Import. Firefox fragt einmalig danach, wenn du zum ersten Mal auf **Importieren** klickst – vorher hat die Erweiterung keinen Zugriff auf Web-Adressen. Ohne Freigabe lädt sie nichts: Der Import wartet auf den Dialog, eine Ablehnung beendet ihn mit einer Erklärung. Erst mit der Freigabe lädt sie die von dir eingefügte Adresse – auch dann, wenn der fremde Server das Laden aus dem Browser (CORS) nicht erlaubt. Die Erweiterung liest keine Seiten, fügt nichts ein und verändert keine Anfragen. Du kannst die Erlaubnis jederzeit in den Einstellungen der Erweiterung entziehen.
+Den braucht ausschließlich der Link-Import. Firefox fragt einmalig danach, wenn du zum ersten Mal auf **Importieren** klickst – vorher hat die Erweiterung keinen Zugriff auf Web-Adressen. Ohne Freigabe lädt sie nichts: Der Import wartet auf den Dialog. Erst mit der Freigabe lädt sie die von dir eingefügte Adresse – auch dann, wenn der fremde Server das Laden aus dem Browser (CORS) nicht erlaubt. Die Erweiterung liest keine Seiten, fügt nichts ein und verändert keine Anfragen. Du kannst die Erlaubnis jederzeit in den Einstellungen der Erweiterung entziehen; lehnst du ab, erklärt die App das und verweist auf Herunterladen und Ziehen der Datei.
 
 **Speicher (`storage`)**
 Gespeichert wird ein einziger Wert: die ID des geöffneten App-Tabs, damit ein Klick auf das Symbol den bereits offenen Tab fokussiert statt einen zweiten zu öffnen. Der Wert liegt im Sitzungsspeicher und verschwindet mit dem Browser; Dateien, Verlauf oder Einstellungen von Websites werden nicht gespeichert.
