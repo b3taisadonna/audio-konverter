@@ -6,68 +6,93 @@
     <title>Audio-Konverter – MP3 &amp; WAV im Browser</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b5cf6'/%3E%3Cpath d='M13 22V11l8-2v11' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='22' r='2.6' fill='white'/%3E%3Ccircle cx='19' cy='20' r='2.6' fill='white'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23276fe2'/%3E%3Cpath d='M13 22V11l8-2v11' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='22' r='2.6' fill='white'/%3E%3Ccircle cx='19' cy='20' r='2.6' fill='white'/%3E%3C/svg%3E"
     />
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
+    <div class="page">
+      <header class="site-header">
         <div class="brand">
           <span class="logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 18V5l10-2v12" />
               <circle cx="6" cy="18" r="3" />
               <circle cx="16" cy="15" r="3" />
             </svg>
           </span>
-          <div class="brand-text">
-            <h1>Audio-Konverter</h1>
-            <p>MP3 &amp; WAV direkt im Browser – Dateien oder Links, ohne Upload</p>
-          </div>
+          <span class="brand-name">Audio-Konverter</span>
         </div>
-        <span class="badge">100 % lokal</span>
+        <span class="pill">100 % lokal</span>
       </header>
 
       <main>
-        <section class="panel dropzone" id="drop" role="button" tabindex="0" aria-label="Audiodateien, eine Playlist-Datei oder einen Link hierher ziehen oder Dateien auswählen">
-          <input type="file" id="picker" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus,.m3u,.m3u8,.pls" multiple hidden />
-          <div class="dz-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 16V4" />
-              <path d="m7 9 5-5 5 5" />
-              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-            </svg>
-          </div>
-          <p class="dz-title">Audiodateien, Playlist-Datei oder Link hierher ziehen</p>
-          <p class="dz-hint">oder <span class="dz-link">Dateien auswählen</span> – MP3, WAV, M4A, AAC, FLAC, OGG, Opus · Playlist: M3U, M3U8, PLS · Links von Titeln und Playlisten</p>
+        <section class="hero">
+          <span class="eyebrow">Kein Upload · kein Konto · ohne Server</span>
+          <h1>Audio-Konverter</h1>
+          <p class="lede">
+            Audiodateien und Links zu MP3 oder WAV umwandeln – mit ID3-Tags, Stapelverarbeitung und
+            Playlist-Export, direkt im Browser.
+          </p>
         </section>
 
-        <section class="panel links" aria-labelledby="links-title">
-          <div class="links-head">
-            <h2 id="links-title">Links importieren</h2>
-            <span class="links-hint">Link zu einem einzelnen Titel oder zu einer Playlist (M3U, M3U8, PLS) – ein Link pro Zeile</span>
+        <section class="card tool" aria-labelledby="tool-title">
+          <div class="tool-head">
+            <h2 id="tool-title">Audiodateien und Links</h2>
+            <span class="tool-count" id="summary">Keine Dateien</span>
           </div>
-          <div class="links-body">
+
+          <div
+            class="dropzone"
+            id="drop"
+            role="button"
+            tabindex="0"
+            aria-label="Audiodateien, eine Playlist-Datei oder einen Link hierher ziehen oder Dateien auswählen"
+          >
+            <input
+              type="file"
+              id="picker"
+              accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus,.m3u,.m3u8,.pls"
+              multiple
+              hidden
+            />
+            <span class="dz-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4" />
+                <path d="m7 9 5-5 5 5" />
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </span>
+            <span class="dz-title">Dateien hierher ziehen oder auswählen</span>
+            <span class="dz-hint">MP3, WAV, M4A, AAC, FLAC, OGG, Opus · Playlist: M3U, M3U8, PLS</span>
+          </div>
+
+          <div class="link-row">
+            <label class="label" for="link-input">Oder Links einfügen – ein Link pro Zeile</label>
             <textarea
               id="link-input"
-              rows="2"
+              rows="3"
               spellcheck="false"
               autocomplete="off"
               aria-label="Link zu einem Titel oder einer Playlist"
               placeholder="https://beispiel.de/titel.mp3&#10;https://beispiel.de/playlist.m3u"
             ></textarea>
-            <button class="btn primary" id="link-add" type="button">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          </div>
+
+          <div class="tool-foot">
+            <p class="tool-note">Titel-Links und Playlist-Links (M3U, M3U8, PLS) · Konvertierung läuft lokal</p>
+            <button class="btn btn-primary" id="link-add" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
                 <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
               </svg>
-              Importieren
+              Links importieren
             </button>
           </div>
-          <p class="links-status" id="link-status" role="status" aria-live="polite" hidden></p>
         </section>
 
-        <section class="panel controls">
+        <p class="links-status" id="link-status" role="status" aria-live="polite" hidden></p>
+
+        <section class="card settings" aria-label="Ausgabe-Einstellungen">
           <label class="field">
             <span>Zielformat</span>
             <select id="format">
@@ -86,37 +111,126 @@
             </select>
           </label>
 
-          <div class="spacer"></div>
+          <div class="settings-spacer"></div>
 
-          <button class="btn ghost" id="export" type="button" disabled title="Warteschlange als M3U-Playlist speichern">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 6h11" />
-              <path d="M4 12h11" />
-              <path d="M4 18h7" />
-              <path d="M19 11v8" />
-              <path d="m16 16 3 3 3-3" />
-            </svg>
-            M3U
-          </button>
-          <button class="btn ghost" id="clear" type="button" disabled>Liste leeren</button>
-          <button class="btn primary" id="convert" type="button" disabled>
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8" />
-              <path d="M20 4v4h-4" />
-              <path d="M20 12a8 8 0 0 1-13.7 5.6L4 16" />
-              <path d="M4 20v-4h4" />
-            </svg>
-            Konvertieren
-          </button>
+          <div class="settings-actions">
+            <button class="btn btn-ghost" id="export" type="button" disabled title="Warteschlange als M3U-Playlist speichern">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h11" />
+                <path d="M4 12h11" />
+                <path d="M4 18h7" />
+                <path d="M19 11v8" />
+                <path d="m16 16 3 3 3-3" />
+              </svg>
+              M3U
+            </button>
+            <button class="btn btn-ghost" id="clear" type="button" disabled>Liste leeren</button>
+            <button class="btn btn-primary" id="convert" type="button" disabled>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8" />
+                <path d="M20 4v4h-4" />
+                <path d="M20 12a8 8 0 0 1-13.7 5.6L4 16" />
+                <path d="M4 20v-4h4" />
+              </svg>
+              Konvertieren
+            </button>
+          </div>
         </section>
 
-        <section class="panel list">
-          <div class="list-head">
-            <h2>Warteschlange</h2>
-            <span id="summary">Keine Dateien</span>
+        <section class="card queue" aria-labelledby="queue-title">
+          <div class="queue-head">
+            <h2 id="queue-title">Warteschlange</h2>
+            <span class="queue-hint">Reihenfolge per ↑ ↓ · Abspielen mit ▶</span>
           </div>
           <ul id="items" class="items"></ul>
           <p class="empty" id="empty">Noch keine Dateien ausgewählt.</p>
+        </section>
+
+        <section class="how" aria-labelledby="how-title">
+          <h2 id="how-title">So funktioniert's</h2>
+          <p class="how-lede">Dateien wählen oder Links einfügen – der Rest läuft im Browser.</p>
+
+          <ol class="steps">
+            <li class="step">
+              <div class="art" aria-hidden="true">
+                <div class="player-mock">
+                  <div class="pm-head">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18V5l10-2v12" />
+                      <circle cx="6" cy="18" r="3" />
+                      <circle cx="16" cy="15" r="3" />
+                    </svg>
+                    Jetzt läuft
+                  </div>
+                  <div class="pm-track">
+                    <span class="pm-cover"></span>
+                    <span class="pm-title">Titel</span>
+                    <span class="pm-dots">…</span>
+                  </div>
+                  <div class="pm-menu">
+                    <span class="pm-item">Teilen</span>
+                    <span class="pm-item pm-item--hl">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
+                        <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+                      </svg>
+                      Link kopieren
+                    </span>
+                  </div>
+                  <div class="pm-bar">
+                    <span class="pm-seek"><span></span></span>
+                    <span class="pm-time">1:24 / 3:36</span>
+                  </div>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-title"><span class="step-num">01</span><h3>Datei oder Link wählen</h3></div>
+                <p>Audiodateien oder Playlist-Dateien hierher ziehen. Alternativ den Link eines Titels oder einer Playlist kopieren.</p>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="art" aria-hidden="true">
+                <div class="mock">
+                  <div class="mock-field">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
+                      <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+                    </svg>
+                    <span>beispiel.de/titel.mp3</span>
+                  </div>
+                  <div class="mock-btn">Konvertieren</div>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-title"><span class="step-num">02</span><h3>Einfügen und konvertieren</h3></div>
+                <p>Links in das Feld einfügen, Format und Bitrate wählen und auf Konvertieren tippen.</p>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="art" aria-hidden="true">
+                <div class="mock">
+                  <div class="mock-track">
+                    <span class="mock-cover"></span>
+                    <span class="mock-meta"><b>titel.mp3</b><small>1:36 · MP3</small></span>
+                  </div>
+                  <div class="mock-btn mock-btn--green">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 4v12" />
+                      <path d="m7 11 5 5 5-5" />
+                      <path d="M4 20h16" />
+                    </svg>
+                    MP3 herunterladen
+                  </div>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-title"><span class="step-num">03</span><h3>Herunterladen und hören</h3></div>
+                <p>Fertige Dateien einzeln speichern oder die Warteschlange als M3U-Playlist exportieren.</p>
+              </div>
+            </li>
+          </ol>
         </section>
       </main>
 
@@ -132,12 +246,12 @@
         </div>
       </div>
 
-      <footer>
+      <footer class="site-footer">
         <p>
           Eigenständige Web-Umsetzung der im Repository beschriebenen Kernfunktionen (Audio-Konvertierung,
           Stapelverarbeitung, Erhalt von ID3-Tags). Konvertierung und Kodierung laufen ausschließlich lokal im Browser.
         </p>
-        <p class="license">
+        <p>
           Freie Software unter der <a href="LICENSE">GNU General Public License v3.0 oder später</a>.
           Der gebündelte MP3-Encoder lamejs (<code>@breezystack/lamejs</code> 1.2.7) steht unter LGPL-3.0 –
           Herkunft, Version und Lizenztexte: <a href="THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.
