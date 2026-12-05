@@ -47,7 +47,7 @@ The source archive uploaded with the submission contains the full repository at 
 
 ## Permissions
 
-**`storage`** – used once: `chrome.storage.session` keeps the id of the app tab (single key `appTab`) so that clicking the toolbar icon focuses the already open tab instead of opening a second one. The entry is removed when the tab closes. Nothing else is stored, and session storage never touches disk.
+**`storage`** – used once: `chrome.storage.session` keeps the id of the app tab (single key `appTab`) so that clicking the toolbar icon focuses the already open tab instead of opening a second one. The entry is removed when the tab closes, and session storage never touches disk. Independently of this permission, the app page stores its settings, theme choice and the last 50 conversions (metadata only, no audio) in the `localStorage` of its own page.
 
 **`optional_host_permissions` (`http://*/*`, `https://*/*`)** – requested only when the user starts a link import, from the click handler in `app/index.html` (`startLinkImport()` in `src/main.ts`), i.e. inside a user gesture as required. Purpose: fetch the audio file the user pasted. Without the grant no request is made — the import waits for that dialog and a declined request ends with an explanation, so nothing is loaded. With the grant the `fetch()` is not subject to CORS, which is the point of the permission: a server that sends no `Access-Control-Allow-Origin` becomes importable. The grant is used for that single request and nothing else — there is no page reading, no script injection, no header rewriting, no request interception. If the user declines, the add-on does not retry and instead shows an explanation; the permission can be revoked in the add-on settings at any time.
 
