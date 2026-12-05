@@ -38,7 +38,7 @@ Beim ersten Import fragt Firefox einmalig nach dem Zugriff auf Web-Adressen. Die
 Streaming-Dienste wie Spotify, YouTube, Apple Music, Deezer, Tidal oder Amazon Music liefern Webseiten statt Audiodateien – solche Links werden mit einer klaren Meldung abgelehnt. HLS-Streams (.m3u8 mit Segmenten) werden nicht unterstützt.
 
 DATENSCHUTZ
-Konvertierung, Wiedergabe und Bedienung laufen vollständig lokal. Ohne Link-Import stellt die Erweiterung keine Netzwerkanfrage. Beim Import wird ausschließlich die eingefügte Adresse geladen, direkt vom jeweiligen Server – ohne Umweg über einen eigenen Dienst. Gespeichert wird nur die ID des geöffneten App-Tabs, damit ein Klick auf das Symbol den bereits offenen Tab fokussiert statt einen zweiten zu öffnen. Keine Analyse, keine Konten, kein Verlauf, keine Lesezeichen.
+Konvertierung, Wiedergabe und Bedienung laufen vollständig lokal. Ohne Link-Import stellt die Erweiterung keine Netzwerkanfrage. Beim Import wird ausschließlich die eingefügte Adresse geladen, direkt vom jeweiligen Server – ohne Umweg über einen eigenen Dienst. Im Browser gespeichert bleiben die ID des geöffneten App-Tabs (damit ein Klick auf das Symbol ihn fokussiert), die Einstellungen (Format, Bitrate), die Design-Wahl und die letzten 50 Konvertierungen mit Name, Format, Größe und Zeitpunkt. Keine Analyse, keine Konten, kein Surfverlauf, keine Lesezeichen.
 
 GRENZEN
 • Bei Dateien mit mehr als zwei Kanälen werden nur die ersten beiden verwendet (kein Downmix)
