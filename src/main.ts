@@ -1,5 +1,16 @@
 import './style.css';
 import { convertFile } from './worker/client';
+import { createZip } from './zip';
+import {
+  loadHistory,
+  loadSettings,
+  loadTheme,
+  saveHistory,
+  saveSettings,
+  saveTheme,
+  type HistoryEntry,
+  type Theme,
+} from './storage';
 import { emptyTags, hasTags, readId3, type Tags } from './tags';
 import {
   extractUrls,
@@ -29,6 +40,7 @@ interface Item {
   outName?: string;
   outSize?: number;
   outFormat?: Format;
+  outBlob?: Blob;
 }
 
 const items: Item[] = [];
@@ -40,6 +52,7 @@ let dragDepth = 0;
 
 let currentId: number | null = null;
 let playUrl: string | null = null;
+let history: HistoryEntry[] = loadHistory();
 
 function byId<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -62,6 +75,14 @@ const el = {
   linkInput: byId<HTMLTextAreaElement>('link-input'),
   linkAdd: byId<HTMLButtonElement>('link-add'),
   linkStatus: byId<HTMLParagraphElement>('link-status'),
+  linkPaste: byId<HTMLButtonElement>('link-paste'),
+  linkCount: byId<HTMLSpanElement>('link-count'),
+  zip: byId<HTMLButtonElement>('zip'),
+  themeToggle: byId<HTMLButtonElement>('theme-toggle'),
+  historyList: byId<HTMLUListElement>('history'),
+  historyCount: byId<HTMLSpanElement>('history-count'),
+  historyClear: byId<HTMLButtonElement>('history-clear'),
+  historyEmpty: byId<HTMLParagraphElement>('history-empty'),
   playerBar: byId<HTMLDivElement>('player-bar'),
   player: byId<HTMLAudioElement>('player'),
   pbPosition: byId<HTMLSpanElement>('pb-position'),
@@ -292,6 +313,7 @@ function syncAll(): void {
   el.convert.disabled = busy || importing || items.length === 0;
   el.exportBtn.disabled = items.length === 0;
   el.linkAdd.disabled = importing;
+  el.zip.disabled = busy || !items.some((item) => item.state === 'done' && item.outBlob);
   el.format.disabled = busy;
   el.bitrate.disabled = busy;
   el.bitrateField.hidden = el.format.value !== 'mp3';
@@ -555,6 +577,69 @@ function failureText(failures: string[]): string {
   return `${failures.slice(0, 3).join(' · ')}${rest}`;
 }
 
+/** Zählt beim Tippen dieselben Adressen, die der Import später verarbeitet. */
+function updateLinkCount(): void {
+  const count = extractUrls(el.linkInput.value).length;
+  el.linkCount.textContent = count === 1 ? '1 Link' : `${count} Links`;
+}
+
+/**
+ * „Einfügen“ liest die Zwischenablage. Das darf nicht jeder Browser ohne
+ * Nachfrage; dann bleibt der Hinweis auf die Tastenkombination.
+ */
+async function pasteLinks(): Promise<void> {
+  el.linkInput.focus();
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) {
+      setLinkStatus('Die Zwischenablage enthält keinen Text.', 'error');
+      return;
+    }
+    el.linkInput.value = text.trim();
+    updateLinkCount();
+    setLinkStatus('', 'idle');
+  } catch {
+    setLinkStatus(
+      'Die Zwischenablage lässt sich hier nicht lesen – bitte mit Strg+V (⌘V) einfügen.',
+      'error',
+    );
+  }
+}
+
+/** Alle fertigen Dateien gesammelt als ZIP – gepackt im Browser, ohne Server. */
+async function downloadZip(): Promise<void> {
+  if (busy || importing) return;
+  const finished = items.filter((item) => item.state === 'done' && item.outBlob);
+  if (finished.length === 0) return;
+
+  const label = el.zip.textContent ?? 'Alle als ZIP';
+  el.zip.disabled = true;
+  el.zip.textContent = 'ZIP wird gepackt …';
+
+  try {
+    const archive = await createZip(
+      finished.map((item) => ({
+        name: item.outName ?? `${baseName(item.file)}.${item.outFormat ?? 'mp3'}`,
+        blob: item.outBlob as Blob,
+      })),
+    );
+    const url = URL.createObjectURL(archive);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'audio-konverter.zip';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    const count = `${finished.length} ${finished.length === 1 ? 'Datei' : 'Dateien'}`;
+    setLinkStatus(`${count} als ZIP gepackt.`, 'ok');
+  } catch (error) {
+    const reason = error instanceof Error && error.message ? error.message : 'Unbekannter Fehler';
+    setLinkStatus(`ZIP konnte nicht erstellt werden: ${reason}`, 'error');
+  } finally {
+    el.zip.textContent = label;
+    syncAll();
+  }
+}
+
 /**
  * Host-Zugriff für den Link-Import. Die Erweiterungen fordern ihn optional an:
  * der Dialog erscheint beim ersten Import, danach gilt die Erlaubnis weiter.
@@ -689,6 +774,86 @@ async function importFromLinks(): Promise<void> {
   }
 }
 
+// ---------- Design, Einstellungen, Verlauf ----------
+
+function applyTheme(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === 'dark';
+  el.themeToggle.setAttribute('aria-pressed', String(dark));
+  el.themeToggle.setAttribute(
+    'aria-label',
+    dark ? 'Helles Design einschalten' : 'Dunkles Design einschalten',
+  );
+}
+
+/** Gespeicherte Wahl gewinnt, sonst entscheidet die Systemeinstellung. */
+function initialTheme(): Theme {
+  const saved = loadTheme();
+  if (saved) return saved;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function restoreSettings(): void {
+  const saved = loadSettings();
+  if (saved.format === 'mp3' || saved.format === 'wav') el.format.value = saved.format;
+  if (saved.bitrate && [128, 192, 256, 320].includes(saved.bitrate)) {
+    el.bitrate.value = String(saved.bitrate);
+  }
+}
+
+function storeSettings(): void {
+  saveSettings({
+    format: el.format.value === 'wav' ? 'wav' : 'mp3',
+    bitrate: Number(el.bitrate.value) || 320,
+  });
+}
+
+function historyTime(at: number): string {
+  return new Date(at).toLocaleString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function renderHistory(): void {
+  el.historyList.replaceChildren();
+  el.historyEmpty.hidden = history.length > 0;
+  el.historyClear.disabled = history.length === 0;
+  el.historyCount.textContent =
+    history.length === 0
+      ? 'Noch keine Konvertierungen'
+      : `${history.length} ${history.length === 1 ? 'Eintrag' : 'Einträge'}`;
+
+  for (const entry of history) {
+    const row = document.createElement('li');
+    row.className = 'history-row';
+
+    const name = document.createElement('span');
+    name.className = 'history-name';
+    name.textContent = entry.name;
+    name.title = entry.name;
+
+    const meta = document.createElement('span');
+    meta.className = 'history-meta';
+    const bits = [entry.format.toUpperCase()];
+    if (entry.format === 'mp3' && entry.kbps) bits.push(`${entry.kbps} kbps`);
+    bits.push(formatBytes(entry.size), historyTime(entry.at));
+    meta.textContent = bits.join(' · ');
+
+    row.append(name, meta);
+    el.historyList.append(row);
+  }
+}
+
+function addHistory(entry: HistoryEntry): void {
+  history = [entry, ...history].slice(0, 50);
+  saveHistory(history);
+  renderHistory();
+}
+
 // ---------- conversion ----------
 
 function releaseOutput(item: Item): void {
@@ -697,16 +862,19 @@ function releaseOutput(item: Item): void {
   item.outName = undefined;
   item.outSize = undefined;
   item.outFormat = undefined;
+  item.outBlob = undefined;
 }
 
-function finish(item: Item, blob: Blob, name: string, format: Format): void {
+function finish(item: Item, blob: Blob, name: string, format: Format, kbps: number): void {
   releaseOutput(item);
   item.outUrl = URL.createObjectURL(blob);
   item.outName = name;
   item.outSize = blob.size;
   item.outFormat = format;
+  item.outBlob = blob;
   item.state = 'done';
   item.progress = 1;
+  addHistory({ name, format, kbps, size: blob.size, at: Date.now() });
 }
 
 async function convertAll(): Promise<void> {
@@ -737,7 +905,7 @@ async function convertAll(): Promise<void> {
           updateStatus(item);
         },
       );
-      finish(item, result.blob, `${baseName(item.file)}.${format}`, format);
+      finish(item, result.blob, `${baseName(item.file)}.${format}`, format, kbps);
     } catch (error) {
       releaseOutput(item);
       item.state = 'error';
@@ -874,10 +1042,31 @@ el.linkInput.addEventListener('keydown', (event) => {
     startLinkImport();
   }
 });
+el.linkInput.addEventListener('input', updateLinkCount);
+el.linkPaste.addEventListener('click', () => void pasteLinks());
+el.zip.addEventListener('click', () => void downloadZip());
 el.convert.addEventListener('click', () => void convertAll());
 el.clear.addEventListener('click', clearAll);
 el.exportBtn.addEventListener('click', exportPlaylist);
-el.format.addEventListener('change', syncAll);
+el.format.addEventListener('change', () => {
+  storeSettings();
+  syncAll();
+});
+el.bitrate.addEventListener('change', storeSettings);
+el.themeToggle.addEventListener('click', () => {
+  const next: Theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  saveTheme(next);
+});
+el.historyClear.addEventListener('click', () => {
+  history = [];
+  saveHistory(history);
+  renderHistory();
+});
 
+applyTheme(initialTheme());
+restoreSettings();
 syncAll();
+renderHistory();
+updateLinkCount();
 renderPlayState();
