@@ -8,7 +8,7 @@ Zwei Fassungen: eine für Nutzer (deutsch, steht so auch in der Beschreibung und
 Den braucht ausschließlich der Link-Import. Firefox fragt einmalig danach, wenn du zum ersten Mal auf **Importieren** klickst – vorher hat die Erweiterung keinen Zugriff auf Web-Adressen. Ohne Freigabe lädt sie nichts: Der Import wartet auf den Dialog. Erst mit der Freigabe lädt sie die von dir eingefügte Adresse – auch dann, wenn der fremde Server das Laden aus dem Browser (CORS) nicht erlaubt. Die Erweiterung liest keine Seiten, fügt nichts ein und verändert keine Anfragen. Du kannst die Erlaubnis jederzeit in den Einstellungen der Erweiterung entziehen; lehnst du ab, erklärt die App das und verweist auf Herunterladen und Ziehen der Datei.
 
 **Speicher (`storage`)**
-Gespeichert wird ein einziger Wert: die ID des geöffneten App-Tabs, damit ein Klick auf das Symbol den bereits offenen Tab fokussiert statt einen zweiten zu öffnen. Der Wert liegt im Sitzungsspeicher und verschwindet mit dem Browser; Dateien, Verlauf oder Einstellungen von Websites werden nicht gespeichert.
+Gespeichert wird ein einziger Wert: die ID des geöffneten App-Tabs, damit ein Klick auf das Symbol den bereits offenen Tab fokussiert statt einen zweiten zu öffnen. Der Wert liegt im Sitzungsspeicher und verschwindet mit dem Browser. Die App selbst legt ihre Einstellungen (Format, Bitrate), die Design-Wahl und den Verlauf der letzten 50 Konvertierungen im `localStorage` der eigenen Seite ab; das läuft nicht über diese Berechtigung, enthält keine Audiodaten und lässt sich über „Verlauf leeren“ oder beim Löschen der Websitedaten entfernen.
 
 **Nicht angefordert:** `tabs` (es werden nur Tab- und Fenster-IDs benutzt, keine Adressen oder Titel), `history`, `bookmarks`, `cookies`, `scripting`, `webRequest`.
 
@@ -25,7 +25,7 @@ Gespeichert wird ein einziger Wert: die ID des geöffneten App-Tabs, damit ein K
 
 **`storage`**
 
-`chrome.storage.session` holds one key (`appTab`) with the tab id, so a second click on the toolbar icon focuses the existing app tab. It is cleared on `chrome.tabs.onRemoved` for that tab and never written to disk.
+`chrome.storage.session` holds one key (`appTab`) with the tab id, so a second click on the toolbar icon focuses the existing app tab. It is cleared on `chrome.tabs.onRemoved` for that tab and never written to disk. Separately, the app page itself keeps its settings (format, bitrate), the theme choice and the last 50 conversions (name, format, bitrate, size, timestamp — no audio data) in the `localStorage` of its own page; that is ordinary web storage, not the `storage` permission, and it can be cleared from the app or by clearing site data.
 
 **Data collection**
 
